@@ -1,0 +1,11 @@
+{
+  "background_color": "#ffffff",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "LifeGramm",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "LifeGramm",
+  "start_url": "/",
+  "theme_color": "#ffffff"
+}
