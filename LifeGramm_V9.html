@@ -1804,6 +1804,273 @@
     .chat-bubble.is-editing {
       box-shadow: 0 0 0 2.5px rgba(0, 149, 246, 0.55);
     }
+    .chat-bubble.is-highlighted {
+      animation: chatMsgHighlight 1.3s ease;
+    }
+    @keyframes chatMsgHighlight {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(0, 149, 246, 0); }
+      25%, 65% { box-shadow: 0 0 0 4px rgba(0, 149, 246, 0.45); }
+    }
+
+    /* REPLY QUOTE INSIDE CHAT BUBBLE */
+    .chat-reply-quote {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      padding: 5px 9px;
+      margin-bottom: 6px;
+      border-radius: 9px;
+      border-left: 3px solid var(--accent);
+      background: rgba(0, 0, 0, 0.06);
+      cursor: pointer;
+      max-width: 100%;
+      text-align: left;
+      transition: background 0.14s;
+    }
+    .chat-reply-quote:hover { background: rgba(0, 0, 0, 0.1); }
+    .chat-msg-row--me .chat-reply-quote {
+      border-left-color: rgba(255, 255, 255, 0.88);
+      background: rgba(255, 255, 255, 0.18);
+    }
+    .chat-msg-row--me .chat-reply-quote:hover { background: rgba(255, 255, 255, 0.25); }
+    .chat-bubble--media .chat-reply-quote,
+    .chat-bubble--post .chat-reply-quote {
+      margin: 2px 3px 6px;
+    }
+    .chat-reply-quote-author {
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--accent);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .chat-msg-row--me .chat-reply-quote-author { color: #fff; }
+    .chat-reply-quote-text {
+      font-size: 12px;
+      line-height: 1.3;
+      color: var(--text-muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+    }
+    .chat-msg-row--me .chat-reply-quote-text { color: rgba(255, 255, 255, 0.9); }
+
+    /* CHAT REPLY BANNER ABOVE COMPOSER */
+    .chat-reply-banner {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      background: #f5f7fa;
+      border-top: 1px solid var(--border-light);
+      flex-shrink: 0;
+    }
+    .chat-reply-banner-bar {
+      width: 3px;
+      align-self: stretch;
+      min-height: 28px;
+      border-radius: 3px;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+    .chat-reply-banner-body { flex: 1; min-width: 0; }
+    .chat-reply-banner-author {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1.25;
+    }
+    .chat-reply-banner-text {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 1px;
+    }
+
+    /* VOICE MESSAGE WAVEFORM BUBBLE */
+    .chat-bubble--voice {
+      padding: 9px 12px;
+      min-width: 232px;
+      max-width: 290px;
+    }
+    .chat-voice-player {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+    }
+    .chat-voice-play-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--accent);
+      color: #fff;
+      transition: transform 0.14s, background 0.14s;
+    }
+    .chat-voice-play-btn:active { transform: scale(0.92); }
+    .chat-msg-row--me .chat-voice-play-btn {
+      background: #fff;
+      color: var(--accent);
+    }
+    .chat-voice-play-btn .spinner {
+      width: 16px;
+      height: 16px;
+      border-width: 2px;
+    }
+    .chat-msg-row--me .chat-voice-play-btn .spinner {
+      border-color: rgba(0, 149, 246, 0.25);
+      border-top-color: var(--accent);
+    }
+    .chat-voice-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .chat-voice-wave {
+      display: flex;
+      align-items: center;
+      gap: 2.5px;
+      height: 28px;
+      cursor: pointer;
+      touch-action: pan-y;
+    }
+    .chat-voice-bar {
+      flex: 1;
+      min-width: 2.5px;
+      border-radius: 99px;
+      background: rgba(38, 38, 38, 0.24);
+      transition: background 0.12s ease;
+    }
+    .chat-voice-bar.played {
+      background: var(--accent);
+    }
+    .chat-msg-row--me .chat-voice-bar {
+      background: rgba(255, 255, 255, 0.38);
+    }
+    .chat-msg-row--me .chat-voice-bar.played {
+      background: #fff;
+    }
+    .chat-voice-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      line-height: 1;
+    }
+    .chat-msg-row--me .chat-voice-foot {
+      color: rgba(255, 255, 255, 0.88);
+    }
+    .chat-voice-speed {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.08);
+      color: inherit;
+    }
+    .chat-msg-row--me .chat-voice-speed {
+      background: rgba(255, 255, 255, 0.22);
+    }
+    .chat-voice-fallback-frame {
+      width: 100%;
+      height: 76px;
+      border: none;
+      border-radius: 10px;
+      margin-top: 8px;
+      background: #fff;
+      display: block;
+    }
+
+    /* VOICE PREVIEW IN COMPOSER */
+    .chat-voice-preview-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .chat-voice-preview-wave {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      height: 18px;
+      margin-top: 3px;
+      max-width: 180px;
+    }
+    .chat-voice-preview-wave span {
+      flex: 1;
+      border-radius: 99px;
+      background: rgba(0, 149, 246, 0.45);
+    }
+
+    /* SWIPEABLE SEND / MIC BUTTON */
+    .chat-action-btn {
+      position: relative;
+      pointer-events: auto !important;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .chat-action-btn[data-mode="voice"] {
+      background: var(--accent);
+      color: #fff;
+      opacity: 1;
+    }
+    .chat-action-btn[data-mode="voice"]:hover {
+      background: var(--accent-hover);
+    }
+    .chat-action-btn.is-switching {
+      animation: chatBtnFlip 0.22s ease;
+    }
+    @keyframes chatBtnFlip {
+      0% { transform: scale(1); }
+      45% { transform: scale(0.84); }
+      100% { transform: scale(1); }
+    }
+    .chat-send-icon {
+      position: absolute;
+      inset: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+    }
+    .chat-action-btn[data-mode="send"] .chat-send-icon--send {
+      transform: translateX(0) scale(1);
+      opacity: 1;
+    }
+    .chat-action-btn[data-mode="send"] .chat-send-icon--mic {
+      transform: translateX(22px) scale(0.65);
+      opacity: 0;
+    }
+    .chat-action-btn[data-mode="voice"] .chat-send-icon--send {
+      transform: translateX(-22px) scale(0.65);
+      opacity: 0;
+    }
+    .chat-action-btn[data-mode="voice"] .chat-send-icon--mic {
+      transform: translateX(0) scale(1);
+      opacity: 1;
+    }
     .chat-bubble--post {
       padding: 5px;
       max-width: 268px;
@@ -2609,18 +2876,33 @@
               <button type="button" id="chat-cancel-edit-btn" style="font-weight:700; font-size:17px; padding:0 4px;" aria-label="Отмена">&times;</button>
             </div>
 
+            <div id="chat-reply-banner" class="chat-reply-banner hidden">
+              <div class="chat-reply-banner-bar"></div>
+              <div class="chat-reply-banner-body">
+                <div id="chat-reply-banner-author" class="chat-reply-banner-author"></div>
+                <div id="chat-reply-banner-text" class="chat-reply-banner-text"></div>
+              </div>
+              <button type="button" id="chat-cancel-reply-btn" style="font-weight:700; font-size:17px; padding:0 4px;" aria-label="Отмена">&times;</button>
+            </div>
+
             <div id="chat-media-preview" class="chat-media-preview hidden"></div>
 
             <form id="chat-message-form" class="chat-composer">
               <input type="file" id="chat-media-input" accept="image/*,video/*,audio/*" class="hidden" />
+              <input type="file" id="chat-voice-input" accept=".mp3,audio/mpeg,audio/*" class="hidden" />
               <button type="button" id="chat-attach-btn" class="chat-attach-btn" aria-label="Прикрепить медиафайл" title="Прикрепить фото, видео или аудио">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
               </button>
               <div class="comment-input-shell">
                 <textarea id="chat-message-input" class="comment-input" rows="1" placeholder="Напишите сообщение..."></textarea>
               </div>
-              <button type="submit" id="chat-send-btn" class="comment-submit" aria-label="Отправить сообщение">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="transform:translateX(1px);"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+              <button type="button" id="chat-send-btn" class="comment-submit chat-action-btn" data-mode="send" aria-label="Отправить сообщение" title="Свайпните кнопку, чтобы переключить на микрофон">
+                <span class="chat-send-icon chat-send-icon--send">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="transform:translateX(1px);"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+                </span>
+                <span class="chat-send-icon chat-send-icon--mic">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+                </span>
               </button>
             </form>
           </div>
@@ -2983,6 +3265,10 @@
   <div id="chat-msg-actions-modal" class="modal-backdrop modal-backdrop--top hidden">
     <div class="msg-actions-card">
       <div id="chat-msg-actions-preview" class="msg-actions-preview"></div>
+      <button type="button" id="chat-action-reply-btn" class="msg-action-btn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>
+        <span>Ответить</span>
+      </button>
       <button type="button" id="chat-action-edit-btn" class="msg-action-btn">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
         <span>Редактировать</span>
@@ -3071,6 +3357,8 @@
       chevLeft: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>',
       chevRight: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>',
       multi: '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H8a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zM4 8H2v12a2 2 0 0 0 2 2h12v-2H4V8z"/></svg>',
+      play: '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" style="transform:translateX(1px);"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
+      pause: '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>',
       photoPlaceholder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>'
     };
 
@@ -3108,6 +3396,8 @@
       chatActionMessageId: null,
       editingMessageId: null,
       deletingMessageId: null,
+      replyingToMessageId: null,
+      chatSendMode: 'send',
       searchQuery: '',
       isFetchingUsers: false,
       followModalTargetUid: null,
@@ -3478,6 +3768,9 @@
       state.activeChatPeerId = null;
       state.chatPendingMedia = null;
       cancelEditChatMessage(false);
+      cancelReplyChatMessage(false);
+      stopVoicePlayback();
+      setChatSendMode('send', false);
       state.unreadChatCount = state.unreadChatCounts[target.user_id] || 0;
       persistAccounts();
       closeModal('accounts-modal');
@@ -3549,6 +3842,9 @@
         state.activeChatPeerId = null;
         state.chatPendingMedia = null;
         cancelEditChatMessage(false);
+        cancelReplyChatMessage(false);
+        stopVoicePlayback();
+        setChatSendMode('send', false);
         state.unreadChatCount = state.unreadChatCounts[state.currentUser.user_id] || 0;
         loadCache();
         setupRealtimeChats();
@@ -3678,6 +3974,7 @@
         created_at: String(r.created_at || ''),
         read_at: String(r.read_at || ''),
         edited_at: String(r.edited_at || ''),
+        reply_to_id: String(r.reply_to_id || ''),
         liked_by: Array.isArray(r.liked_by) ? r.liked_by.map(String) : []
       };
     }
@@ -4425,7 +4722,7 @@
         }
       }
 
-      // 14. ОТПРАВКА СООБЩЕНИЯ В ЧАТ (МЕДИА -> GOOGLE ДИСК, ПОСТ/СООБЩЕНИЕ -> SUPABASE)
+      // 14. ОТПРАВКА СООБЩЕНИЯ В ЧАТ (МЕДИА/ГОЛОС -> GOOGLE ДИСК, ПОСТ/СООБЩЕНИЕ -> SUPABASE)
       if (action === 'sendMessage') {
         const senderId = String(payload.sender_id || '').trim();
         const receiverId = String(payload.receiver_id || '').trim();
@@ -4433,6 +4730,10 @@
         const mediaBase64 = String(payload.mediaBase64 || '');
         const mediaName = String(payload.mediaName || '');
         const sharedPostId = String(payload.shared_post_id || '').trim();
+        const isVoice = Boolean(payload.is_voice);
+        const voiceDuration = Number(payload.voice_duration) || 0;
+        const voicePeaks = String(payload.voice_peaks || '').replace(/[^1-9]/g, '').slice(0, 32);
+        const replyToId = String(payload.reply_to_id || '').trim();
 
         if (!senderId || !receiverId || senderId === receiverId) throw new Error('Некорректный получатель');
         if (!text && !mediaBase64 && !sharedPostId) throw new Error('Введите сообщение или выберите файл');
@@ -4450,7 +4751,13 @@
             mediaName: mediaName
           });
           mediaUrl = up.media_url || '';
-          mediaType = up.media_type || '';
+          mediaType = isVoice ? 'voice' : (up.media_type || '');
+          if (isVoice && mediaUrl) {
+            const metaParts = [];
+            if (voiceDuration > 0) metaParts.push('dur=' + voiceDuration.toFixed(1));
+            if (voicePeaks) metaParts.push('peaks=' + voicePeaks);
+            if (metaParts.length) mediaUrl += '#' + metaParts.join('&');
+          }
         }
 
         const newMsg = {
@@ -4465,8 +4772,19 @@
           read_at: null,
           liked_by: []
         };
-        const { error } = await sb.from('messages').insert(newMsg);
-        if (error) throw new Error(error.message);
+        if (replyToId) {
+          newMsg.reply_to_id = replyToId;
+        }
+
+        let ins = await sb.from('messages').insert(newMsg);
+        if (ins.error && replyToId && /reply_to_id/i.test(String(ins.error.message || ''))) {
+          const fallbackMsg = { ...newMsg };
+          delete fallbackMsg.reply_to_id;
+          ins = await sb.from('messages').insert(fallbackMsg);
+          if (ins.error) throw new Error(ins.error.message);
+          return { status: 'ok', message: normalizeMessageRow(fallbackMsg), reply_column_missing: true };
+        }
+        if (ins.error) throw new Error(ins.error.message);
         return { status: 'ok', message: normalizeMessageRow(newMsg) };
       }
 
@@ -4588,6 +4906,9 @@
             state.messages = state.messages.filter(m => m.message_id !== String(oldRow.message_id));
             if (state.editingMessageId === String(oldRow.message_id)) {
               cancelEditChatMessage(false);
+            }
+            if (state.replyingToMessageId === String(oldRow.message_id)) {
+              cancelReplyChatMessage(false);
             }
             if (state.chatsLoadedForUid === myUid) {
               state.unreadChatCount = state.messages.filter(m => m.receiver_id === myUid && !m.read_at).length;
@@ -6632,9 +6953,382 @@
       );
     }
 
+    const VOICE_BARS_COUNT = 28;
+    const voiceBlobCache = new Map();
+    let appsScriptGetAudioSupported = null;
+    const voicePlayer = {
+      activeMsgId: null,
+      audio: null,
+      loadingMsgId: null,
+      speed: 1,
+      fallbackMsgIds: new Set(),
+      previewAudio: null
+    };
+
+    function formatAudioDuration(sec) {
+      const s = Math.max(0, Math.round(Number(sec) || 0));
+      const m = Math.floor(s / 60);
+      const rem = s % 60;
+      return `${m}:${rem < 10 ? '0' : ''}${rem}`;
+    }
+
+    function buildFallbackVoicePeaks(seedStr) {
+      const s = String(seedStr || 'voice');
+      let h = 2166136261;
+      for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      const out = [];
+      for (let i = 0; i < VOICE_BARS_COUNT; i++) {
+        h ^= (i + 13) * 2654435761;
+        h = Math.imul(h, 16777619);
+        const norm = (Math.abs(h) % 100) / 100;
+        const envelope = Math.sin(((i + 1) / (VOICE_BARS_COUNT + 1)) * Math.PI);
+        const val = Math.max(2, Math.min(9, Math.round((0.25 + 0.75 * envelope) * (2 + norm * 7))));
+        out.push(val);
+      }
+      return out;
+    }
+
+    function parseVoiceMeta(mediaUrl, seedId = '') {
+      const raw = String(mediaUrl || '');
+      const hashIdx = raw.indexOf('#');
+      const baseUrl = hashIdx !== -1 ? raw.slice(0, hashIdx) : raw;
+      const hash = hashIdx !== -1 ? raw.slice(hashIdx + 1) : '';
+      const idMatch = baseUrl.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      const fileId = idMatch ? idMatch[1] : '';
+
+      let duration = 0;
+      let peaks = [];
+      if (hash) {
+        const params = new URLSearchParams(hash);
+        const d = parseFloat(params.get('dur') || '0');
+        if (isFinite(d) && d > 0) duration = d;
+        const pStr = String(params.get('peaks') || '').replace(/[^1-9]/g, '');
+        if (pStr.length >= 8) {
+          peaks = pStr.split('').slice(0, VOICE_BARS_COUNT).map(Number);
+        }
+      }
+      if (!peaks.length) {
+        peaks = buildFallbackVoicePeaks(fileId || seedId || baseUrl);
+      }
+      return { fileId, baseUrl, duration, peaks };
+    }
+
+    async function extractVoiceMetadata(file) {
+      let duration = 0;
+      let peaks = [];
+      try {
+        const arrayBuf = await file.arrayBuffer();
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          const ctx = new AudioCtx();
+          try {
+            const audioBuf = await ctx.decodeAudioData(arrayBuf.slice(0));
+            duration = audioBuf.duration || 0;
+            const channel = audioBuf.getChannelData(0);
+            const blockSize = Math.max(1, Math.floor(channel.length / VOICE_BARS_COUNT));
+            const rawPeaks = [];
+            for (let i = 0; i < VOICE_BARS_COUNT; i++) {
+              const start = i * blockSize;
+              const end = Math.min(channel.length, start + blockSize);
+              let sumSq = 0;
+              let samples = 0;
+              const step = Math.max(1, Math.floor((end - start) / 200));
+              for (let j = start; j < end; j += step) {
+                const v = channel[j];
+                sumSq += v * v;
+                samples++;
+              }
+              rawPeaks.push(samples ? Math.sqrt(sumSq / samples) : 0);
+            }
+            const maxVal = Math.max(...rawPeaks, 0.001);
+            peaks = rawPeaks.map(v => Math.max(1, Math.min(9, Math.round((v / maxVal) * 8) + 1)));
+          } finally {
+            try { await ctx.close(); } catch (e) {}
+          }
+        }
+      } catch (e) {}
+
+      if (!duration) {
+        try {
+          const objUrl = URL.createObjectURL(file);
+          duration = await new Promise(resolve => {
+            const a = new Audio();
+            a.preload = 'metadata';
+            a.onloadedmetadata = () => {
+              const d = isFinite(a.duration) ? a.duration : 0;
+              URL.revokeObjectURL(objUrl);
+              resolve(d);
+            };
+            a.onerror = () => {
+              URL.revokeObjectURL(objUrl);
+              resolve(0);
+            };
+            a.src = objUrl;
+          });
+        } catch (e) {}
+      }
+
+      if (!peaks.length) {
+        peaks = buildFallbackVoicePeaks((file.name || '') + '_' + file.size);
+      }
+      return {
+        duration: Math.round(duration * 10) / 10,
+        peaks: peaks
+      };
+    }
+
+    function stopVoicePreviewPlayback() {
+      if (voicePlayer.previewAudio) {
+        try { voicePlayer.previewAudio.pause(); } catch (e) {}
+        voicePlayer.previewAudio = null;
+      }
+      const btn = document.getElementById('chat-voice-preview-play');
+      if (btn) btn.innerHTML = SVG.play;
+    }
+
+    function stopVoicePlayback() {
+      stopVoicePreviewPlayback();
+      const prevId = voicePlayer.activeMsgId;
+      if (voicePlayer.audio) {
+        try {
+          voicePlayer.audio.pause();
+          voicePlayer.audio.src = '';
+        } catch (e) {}
+        voicePlayer.audio = null;
+      }
+      voicePlayer.activeMsgId = null;
+      voicePlayer.loadingMsgId = null;
+      if (prevId) updateVoiceBubbleUI(prevId);
+    }
+
+    function updateVoiceBubbleUI(messageId) {
+      const el = document.querySelector(`.js-voice-player[data-message-id="${messageId}"]`);
+      if (!el) return;
+      const isLoading = voicePlayer.loadingMsgId === messageId;
+      const isActive = voicePlayer.activeMsgId === messageId && voicePlayer.audio;
+      const isPlaying = !!(isActive && !voicePlayer.audio.paused && !voicePlayer.audio.ended);
+
+      const playBtn = el.querySelector('.js-voice-play-btn');
+      if (playBtn) {
+        if (isLoading) playBtn.innerHTML = '<span class="spinner"></span>';
+        else playBtn.innerHTML = isPlaying ? SVG.pause : SVG.play;
+      }
+
+      const storedDur = parseFloat(el.dataset.duration || '0') || 0;
+      const audioDur = (isActive && isFinite(voicePlayer.audio.duration) && voicePlayer.audio.duration > 0)
+        ? voicePlayer.audio.duration
+        : storedDur;
+      const curTime = isActive ? (voicePlayer.audio.currentTime || 0) : 0;
+      const ratio = audioDur > 0 ? Math.max(0, Math.min(1, curTime / audioDur)) : 0;
+
+      const bars = el.querySelectorAll('.chat-voice-bar');
+      const activeCount = Math.round(ratio * bars.length);
+      bars.forEach((b, idx) => {
+        b.classList.toggle('played', isActive && idx < activeCount);
+      });
+
+      const timeEl = el.querySelector('.js-voice-time');
+      if (timeEl) {
+        if (isActive && curTime > 0 && audioDur > 0) {
+          timeEl.textContent = `${formatAudioDuration(curTime)} / ${formatAudioDuration(audioDur)}`;
+        } else if (audioDur > 0) {
+          timeEl.textContent = formatAudioDuration(audioDur);
+        } else {
+          timeEl.textContent = isPlaying ? formatAudioDuration(curTime) : 'Голосовое';
+        }
+      }
+
+      const speedEl = el.querySelector('.js-voice-speed-btn');
+      if (speedEl) {
+        speedEl.textContent = (isActive ? voicePlayer.speed : 1) + 'x';
+      }
+    }
+
+    function loadAudioElementSrc(src, timeoutMs = 6000) {
+      return new Promise((resolve, reject) => {
+        const audio = new Audio();
+        audio.preload = 'auto';
+        let settled = false;
+        const done = (ok, err) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          audio.oncanplay = null;
+          audio.onloadedmetadata = null;
+          audio.onerror = null;
+          if (ok) resolve(audio);
+          else {
+            try { audio.src = ''; } catch (e) {}
+            reject(err || new Error('Audio load failed'));
+          }
+        };
+        const timer = setTimeout(() => done(false, new Error('Timeout')), timeoutMs);
+        audio.oncanplay = () => done(true);
+        audio.onerror = () => done(false, new Error('Audio error'));
+        audio.src = src;
+        try { audio.load(); } catch (e) {}
+      });
+    }
+
+    async function resolveVoiceAudioObject(msg) {
+      if (msg.local_blob_url) {
+        return await loadAudioElementSrc(msg.local_blob_url, 5000);
+      }
+      const meta = parseVoiceMeta(msg.media_url, msg.message_id);
+      if (!meta.fileId) {
+        if (meta.baseUrl && meta.baseUrl.startsWith('data:audio')) {
+          return await loadAudioElementSrc(meta.baseUrl, 5000);
+        }
+        throw new Error('Некорректная ссылка аудио');
+      }
+
+      if (voiceBlobCache.has(meta.fileId)) {
+        return await loadAudioElementSrc(voiceBlobCache.get(meta.fileId), 5000);
+      }
+
+      // 1. Сначала пробуем быстрый мост Google Apps Script (100% надёжность в любых браузерах и APK)
+      if (appsScriptGetAudioSupported !== false) {
+        try {
+          const res = await fetch(`${MEDIA_UPLOAD_URL}?action=getAudio&id=${encodeURIComponent(meta.fileId)}`);
+          const data = await res.json();
+          if (data && data.status === 'ok' && data.base64) {
+            appsScriptGetAudioSupported = true;
+            const binStr = atob(data.base64);
+            const bytes = new Uint8Array(binStr.length);
+            for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+            const blob = new Blob([bytes], { type: data.mime_type || 'audio/mpeg' });
+            const blobUrl = URL.createObjectURL(blob);
+            voiceBlobCache.set(meta.fileId, blobUrl);
+            return await loadAudioElementSrc(blobUrl, 5000);
+          } else {
+            appsScriptGetAudioSupported = false;
+          }
+        } catch (e) {
+          appsScriptGetAudioSupported = false;
+        }
+      }
+
+      // 2. Прямые ссылки Google Диска
+      const directCandidates = [
+        `https://drive.usercontent.google.com/download?id=${meta.fileId}&export=download`,
+        `https://drive.google.com/uc?export=download&id=${meta.fileId}`,
+        `https://docs.google.com/uc?export=open&id=${meta.fileId}`
+      ];
+      for (const candidate of directCandidates) {
+        try {
+          return await loadAudioElementSrc(candidate, 4500);
+        } catch (e) {}
+      }
+
+      throw new Error('direct_audio_blocked');
+    }
+
+    async function handleToggleVoicePlay(messageId) {
+      if (!messageId) return;
+      const msg = state.messages.find(m => m.message_id === messageId);
+      if (!msg) return;
+
+      stopVoicePreviewPlayback();
+
+      if (voicePlayer.activeMsgId === messageId && voicePlayer.audio) {
+        if (voicePlayer.audio.paused || voicePlayer.audio.ended) {
+          try {
+            await voicePlayer.audio.play();
+          } catch (e) {
+            showToast('Не удалось воспроизвести аудио');
+          }
+        } else {
+          voicePlayer.audio.pause();
+        }
+        updateVoiceBubbleUI(messageId);
+        return;
+      }
+
+      if (voicePlayer.loadingMsgId === messageId) return;
+
+      stopVoicePlayback();
+      voicePlayer.loadingMsgId = messageId;
+      updateVoiceBubbleUI(messageId);
+
+      try {
+        const audio = await resolveVoiceAudioObject(msg);
+        if (voicePlayer.loadingMsgId !== messageId) {
+          try { audio.pause(); audio.src = ''; } catch (e) {}
+          return;
+        }
+        voicePlayer.loadingMsgId = null;
+        voicePlayer.activeMsgId = messageId;
+        voicePlayer.audio = audio;
+        audio.playbackRate = voicePlayer.speed;
+
+        audio.addEventListener('timeupdate', () => updateVoiceBubbleUI(messageId));
+        audio.addEventListener('play', () => updateVoiceBubbleUI(messageId));
+        audio.addEventListener('pause', () => updateVoiceBubbleUI(messageId));
+        audio.addEventListener('ended', () => {
+          audio.currentTime = 0;
+          updateVoiceBubbleUI(messageId);
+        });
+
+        await audio.play();
+        updateVoiceBubbleUI(messageId);
+      } catch (err) {
+        voicePlayer.loadingMsgId = null;
+        updateVoiceBubbleUI(messageId);
+        const meta = parseVoiceMeta(msg.media_url, msg.message_id);
+        if (meta.fileId) {
+          voicePlayer.fallbackMsgIds.add(messageId);
+          const msgList = document.getElementById('chat-messages-list');
+          const st = msgList ? msgList.scrollTop : 0;
+          if (state.activeRoute === 'chats') renderChatsView(false);
+          if (msgList) msgList.scrollTop = st;
+          showToast('Открыт встроенный плеер Google Диска');
+        } else {
+          showToast('Не удалось воспроизвести голосовое сообщение');
+        }
+      }
+    }
+
+    function handleSeekVoice(messageId, ratio) {
+      const clamped = Math.max(0, Math.min(1, Number(ratio) || 0));
+      if (voicePlayer.activeMsgId === messageId && voicePlayer.audio && isFinite(voicePlayer.audio.duration) && voicePlayer.audio.duration > 0) {
+        voicePlayer.audio.currentTime = clamped * voicePlayer.audio.duration;
+        updateVoiceBubbleUI(messageId);
+      } else {
+        handleToggleVoicePlay(messageId);
+      }
+    }
+
+    function handleCycleVoiceSpeed(messageId) {
+      const speeds = [1, 1.5, 2];
+      const nextIdx = (speeds.indexOf(voicePlayer.speed) + 1) % speeds.length;
+      voicePlayer.speed = speeds[nextIdx];
+      if (voicePlayer.audio) {
+        voicePlayer.audio.playbackRate = voicePlayer.speed;
+      }
+      updateVoiceBubbleUI(messageId);
+    }
+
+    function getMessageShortLabel(msg) {
+      if (!msg) return 'Сообщение удалено';
+      if (msg.text) return msg.text;
+      if (msg.media_type === 'voice') return 'Голосовое сообщение';
+      if (msg.media_type === 'post') return 'Публикация';
+      if (msg.media_type === 'image') return 'Фотография';
+      if (msg.media_type === 'video') return 'Видео';
+      if (msg.media_type === 'audio') return 'Аудио';
+      if (msg.media_url) return 'Медиафайл';
+      return 'Сообщение';
+    }
+
     function getChatPreviewText(msg) {
       if (!msg) return '';
       const prefix = state.currentUser && msg.sender_id === state.currentUser.user_id ? 'Вы: ' : '';
+      if (msg.media_type === 'voice') {
+        return msg.text ? `${prefix}Голосовое: ${msg.text}` : `${prefix}Голосовое сообщение`;
+      }
       if (msg.media_type === 'post') {
         return msg.text ? `${prefix}Публикация: ${msg.text}` : `${prefix}Публикация`;
       }
@@ -6644,6 +7338,23 @@
       if (msg.media_type === 'audio') return prefix + 'Аудио';
       if (msg.media_url) return prefix + 'Медиафайл';
       return '';
+    }
+
+    function setChatSendMode(mode, animate = true) {
+      const nextMode = mode === 'voice' ? 'voice' : 'send';
+      const changed = state.chatSendMode !== nextMode;
+      state.chatSendMode = nextMode;
+      const sendBtn = document.getElementById('chat-send-btn');
+      if (sendBtn) {
+        sendBtn.dataset.mode = nextMode;
+        sendBtn.setAttribute('aria-label', nextMode === 'voice' ? 'Выбрать голосовое сообщение (MP3)' : 'Отправить сообщение');
+        if (changed && animate) {
+          sendBtn.classList.remove('is-switching');
+          void sendBtn.offsetWidth;
+          sendBtn.classList.add('is-switching');
+        }
+      }
+      autoResizeChatInput();
     }
 
     function autoResizeChatInput() {
@@ -6658,30 +7369,86 @@
         const hasAttachment = !!(editingMsg && editingMsg.media_url);
         canSubmit = hasAttachment || input.value.trim().length > 0;
       }
-      if (sendBtn) sendBtn.classList.toggle('ready', canSubmit && !state.isSendingChat);
+      if (canSubmit && state.chatSendMode === 'voice') {
+        state.chatSendMode = 'send';
+        if (sendBtn) {
+          sendBtn.dataset.mode = 'send';
+          sendBtn.setAttribute('aria-label', 'Отправить сообщение');
+        }
+      }
+      if (sendBtn) {
+        sendBtn.classList.toggle('ready', (canSubmit || state.chatSendMode === 'voice') && !state.isSendingChat);
+      }
     }
 
     function openChatMsgActions(messageId) {
       if (!messageId || !state.currentUser) return;
       if (String(messageId).startsWith('temp_')) return;
       const msg = state.messages.find(m => m.message_id === messageId);
-      if (!msg || msg.sender_id !== state.currentUser.user_id) return;
+      if (!msg) return;
+
+      const isMe = msg.sender_id === state.currentUser.user_id;
+      const canEdit = isMe && (msg.media_type !== 'voice' || !!msg.text);
 
       state.chatActionMessageId = messageId;
       const prevEl = document.getElementById('chat-msg-actions-preview');
       if (prevEl) {
-        let previewText = msg.text || '';
-        if (!previewText) {
-          if (msg.media_type === 'post') previewText = 'Пересланная публикация';
-          else if (msg.media_type === 'image') previewText = 'Фотография';
-          else if (msg.media_type === 'video') previewText = 'Видео';
-          else if (msg.media_type === 'audio') previewText = 'Аудио';
-          else previewText = 'Сообщение';
-        }
-        prevEl.textContent = previewText;
+        prevEl.textContent = getMessageShortLabel(msg);
       }
 
+      const editBtn = document.getElementById('chat-action-edit-btn');
+      const delBtn = document.getElementById('chat-action-delete-btn');
+      if (editBtn) editBtn.classList.toggle('hidden', !canEdit);
+      if (delBtn) delBtn.classList.toggle('hidden', !isMe);
+
       document.getElementById('chat-msg-actions-modal').classList.remove('hidden');
+    }
+
+    function startReplyChatMessage(messageId) {
+      const msg = state.messages.find(m => m.message_id === messageId);
+      if (!msg || !state.currentUser) return;
+      if (String(messageId).startsWith('temp_')) return;
+
+      closeModal('chat-msg-actions-modal');
+      if (state.editingMessageId) cancelEditChatMessage(false);
+
+      state.replyingToMessageId = messageId;
+      const sender = msg.sender_id === state.currentUser.user_id ? null : getUserById(msg.sender_id);
+      const authorLabel = sender ? `Ответ для @${sender.login}` : 'Ответ на ваше сообщение';
+
+      const banner = document.getElementById('chat-reply-banner');
+      if (banner) {
+        document.getElementById('chat-reply-banner-author').textContent = authorLabel;
+        document.getElementById('chat-reply-banner-text').textContent = getMessageShortLabel(msg);
+        banner.classList.remove('hidden');
+      }
+
+      const input = document.getElementById('chat-message-input');
+      if (input) input.focus();
+      setTimeout(syncChatsMobileViewport, 120);
+    }
+
+    function cancelReplyChatMessage(rerender = false) {
+      state.replyingToMessageId = null;
+      const banner = document.getElementById('chat-reply-banner');
+      if (banner) banner.classList.add('hidden');
+      if (rerender && state.activeRoute === 'chats') {
+        setTimeout(syncChatsMobileViewport, 80);
+      }
+    }
+
+    function scrollToChatMessage(messageId) {
+      if (!messageId) return;
+      const bubble = document.querySelector(`.js-chat-bubble[data-message-id="${messageId}"]`);
+      if (!bubble) {
+        showToast('Исходное сообщение не найдено');
+        return;
+      }
+      bubble.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      bubble.classList.remove('is-highlighted');
+      void bubble.offsetWidth;
+      bubble.classList.add('is-highlighted');
+      setTimeout(() => bubble.classList.remove('is-highlighted'), 1400);
     }
 
     function startEditChatMessage(messageId) {
@@ -6690,6 +7457,8 @@
       if (String(messageId).startsWith('temp_')) return;
 
       closeModal('chat-msg-actions-modal');
+      cancelReplyChatMessage(false);
+      setChatSendMode('send', false);
       state.editingMessageId = messageId;
       state.chatPendingMedia = null;
       renderChatMediaPreview();
@@ -6853,8 +7622,26 @@
       if (!box) return;
       const media = state.chatPendingMedia;
       if (!media) {
+        stopVoicePreviewPlayback();
         box.classList.add('hidden');
         box.innerHTML = '';
+        autoResizeChatInput();
+        return;
+      }
+
+      if (media.mediaType === 'voice') {
+        const peaks = Array.isArray(media.peaks) && media.peaks.length ? media.peaks : buildFallbackVoicePeaks(media.name);
+        const barsHtml = peaks.slice(0, 24).map(v => `<span style="height:${Math.max(22, Math.round((v / 9) * 100))}%"></span>`).join('');
+        const durLabel = media.duration > 0 ? formatAudioDuration(media.duration) : 'MP3';
+        box.innerHTML = `
+          <button type="button" id="chat-voice-preview-play" class="chat-voice-preview-btn" aria-label="Прослушать">${SVG.play}</button>
+          <div class="chat-media-preview-info">
+            <div class="chat-media-preview-name">Голосовое сообщение · ${escapeHtml(durLabel)}</div>
+            <div class="chat-voice-preview-wave">${barsHtml}</div>
+          </div>
+          <button type="button" id="chat-clear-media-btn" class="modal-close" aria-label="Удалить голосовое">&times;</button>
+        `;
+        box.classList.remove('hidden');
         autoResizeChatInput();
         return;
       }
@@ -6948,9 +7735,63 @@
           const hasMedia = !!(m.media_url);
           let mediaHtml = '';
 
+          let replyQuoteHtml = '';
+          if (m.reply_to_id) {
+            const orig = state.messages.find(item => item.message_id === m.reply_to_id);
+            const origAuthor = orig
+              ? (orig.sender_id === meId ? 'Вы' : '@' + getUserById(orig.sender_id).login)
+              : 'Сообщение';
+            const origSnippet = orig ? getMessageShortLabel(orig) : 'Сообщение удалено';
+            replyQuoteHtml = `
+              <button type="button" class="chat-reply-quote js-scroll-reply-msg" data-target-msg-id="${escapeHtml(m.reply_to_id)}">
+                <span class="chat-reply-quote-author">${escapeHtml(origAuthor)}</span>
+                <span class="chat-reply-quote-text">${escapeHtml(origSnippet)}</span>
+              </button>
+            `;
+          }
+
           const isSharedPost = hasMedia && m.media_type === 'post';
-          if (hasMedia) {
-            if (isSharedPost) {
+          const isVoiceMsg = (hasMedia || m.local_blob_url) && m.media_type === 'voice';
+          if (hasMedia || isVoiceMsg) {
+            if (isVoiceMsg) {
+              const vMeta = parseVoiceMeta(m.media_url, m.message_id);
+              const isThisActive = voicePlayer.activeMsgId === m.message_id && voicePlayer.audio;
+              const isThisLoading = voicePlayer.loadingMsgId === m.message_id;
+              const isThisPlaying = !!(isThisActive && !voicePlayer.audio.paused && !voicePlayer.audio.ended);
+              const totalDur = (isThisActive && isFinite(voicePlayer.audio.duration) && voicePlayer.audio.duration > 0)
+                ? voicePlayer.audio.duration
+                : (m.voice_duration || vMeta.duration || 0);
+              const curTime = isThisActive ? (voicePlayer.audio.currentTime || 0) : 0;
+              const ratio = totalDur > 0 ? Math.max(0, Math.min(1, curTime / totalDur)) : 0;
+              const peaks = (Array.isArray(m.voice_peaks) && m.voice_peaks.length) ? m.voice_peaks : vMeta.peaks;
+              const activeBars = Math.round(ratio * peaks.length);
+              const barsHtml = peaks.map((p, idx) => {
+                const hPct = Math.max(18, Math.round((p / 9) * 100));
+                return `<span class="chat-voice-bar ${isThisActive && idx < activeBars ? 'played' : ''}" style="height:${hPct}%"></span>`;
+              }).join('');
+              const timeLabel = (isThisActive && curTime > 0 && totalDur > 0)
+                ? `${formatAudioDuration(curTime)} / ${formatAudioDuration(totalDur)}`
+                : (totalDur > 0 ? formatAudioDuration(totalDur) : 'Голосовое');
+              const speedLabel = (isThisActive ? voicePlayer.speed : 1) + 'x';
+              const playInner = isThisLoading ? '<span class="spinner"></span>' : (isThisPlaying ? SVG.pause : SVG.play);
+              const fallbackIframe = (voicePlayer.fallbackMsgIds.has(m.message_id) && vMeta.baseUrl)
+                ? `<iframe class="chat-voice-fallback-frame" src="${escapeHtml(vMeta.baseUrl)}" allow="autoplay"></iframe>`
+                : '';
+
+              mediaHtml = `
+                <div class="chat-voice-player js-voice-player" data-message-id="${escapeHtml(m.message_id)}" data-duration="${totalDur}">
+                  <button type="button" class="chat-voice-play-btn js-voice-play-btn" data-message-id="${escapeHtml(m.message_id)}" aria-label="Воспроизвести">${playInner}</button>
+                  <div class="chat-voice-body">
+                    <div class="chat-voice-wave js-voice-wave" data-message-id="${escapeHtml(m.message_id)}">${barsHtml}</div>
+                    <div class="chat-voice-foot">
+                      <span class="js-voice-time">${escapeHtml(timeLabel)}</span>
+                      <button type="button" class="chat-voice-speed js-voice-speed-btn" data-message-id="${escapeHtml(m.message_id)}" aria-label="Скорость">${speedLabel}</button>
+                    </div>
+                  </div>
+                </div>
+                ${fallbackIframe}
+              `;
+            } else if (isSharedPost) {
               const sharedPost = getPostById(m.media_url);
               if (sharedPost) {
                 const spAuthor = getUserById(sharedPost.user_id);
@@ -7000,14 +7841,14 @@
           const bubbleClasses = [
             'chat-bubble',
             'js-chat-bubble',
-            isSharedPost ? 'chat-bubble--post' : (hasMedia ? 'chat-bubble--media' : ''),
+            isVoiceMsg ? 'chat-bubble--voice' : (isSharedPost ? 'chat-bubble--post' : (hasMedia ? 'chat-bubble--media' : '')),
             isEditingThis ? 'is-editing' : ''
           ].filter(Boolean).join(' ');
 
           return `
             <div class="chat-msg-row ${isMe ? 'chat-msg-row--me' : 'chat-msg-row--peer'}">
               <div class="chat-bubble-wrap">
-                <div class="${bubbleClasses}" data-message-id="${escapeHtml(m.message_id)}" data-is-me="${isMe ? '1' : '0'}">${mediaHtml}${textHtml}</div>
+                <div class="${bubbleClasses}" data-message-id="${escapeHtml(m.message_id)}" data-is-me="${isMe ? '1' : '0'}">${replyQuoteHtml}${mediaHtml}${textHtml}</div>
                 ${likeBadgeHtml}
               </div>
               <div class="chat-msg-meta">${formatRelativeTime(m.created_at)}${editedHtml}${statusHtml}</div>
@@ -7106,6 +7947,9 @@
       state.activeChatPeerId = peerId;
       state.chatPendingMedia = null;
       cancelEditChatMessage(false);
+      cancelReplyChatMessage(false);
+      stopVoicePlayback();
+      setChatSendMode('send', false);
       const input = document.getElementById('chat-message-input');
       if (input) input.value = '';
 
@@ -7164,6 +8008,56 @@
       }
     }
 
+    async function handleChatVoiceFile(file) {
+      if (!file) return;
+      const nameLow = String(file.name || '').toLowerCase();
+      const type = String(file.type || '').toLowerCase();
+      const isAudio = type.startsWith('audio/') || /\.(mp3|m4a|ogg|wav|aac|opus|webm)$/i.test(nameLow);
+
+      if (!isAudio) {
+        showToast('Выберите аудиофайл (MP3)');
+        return;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        showToast('Голосовое сообщение должно быть не больше 10 МБ');
+        return;
+      }
+
+      try {
+        stopVoicePreviewPlayback();
+        const [base64, meta] = await Promise.all([
+          new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = ev => {
+              let res = String(ev.target.result || '');
+              if (res.startsWith('data:application/octet-stream;base64,')) {
+                res = res.replace('data:application/octet-stream;base64,', 'data:audio/mpeg;base64,');
+              }
+              resolve(res);
+            };
+            reader.onerror = () => reject(new Error('Ошибка чтения аудиофайла'));
+            reader.readAsDataURL(file);
+          }),
+          extractVoiceMetadata(file)
+        ]);
+
+        const localBlobUrl = URL.createObjectURL(file);
+        state.chatPendingMedia = {
+          base64: base64,
+          previewUrl: '',
+          localBlobUrl: localBlobUrl,
+          mediaType: 'voice',
+          duration: meta.duration,
+          peaks: meta.peaks,
+          name: file.name || 'voice.mp3'
+        };
+        setChatSendMode('send', false);
+        renderChatMediaPreview();
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
     async function handleSendChatMessage() {
       if (!state.currentUser || !state.activeChatPeerId || state.isSendingChat) return;
       const input = document.getElementById('chat-message-input');
@@ -7173,9 +8067,13 @@
 
       const meId = state.currentUser.user_id;
       const peerId = state.activeChatPeerId;
+      const replyToId = state.replyingToMessageId || '';
+      const isVoice = !!(media && media.mediaType === 'voice');
 
       if (input) input.value = '';
       state.chatPendingMedia = null;
+      cancelReplyChatMessage(false);
+      stopVoicePreviewPlayback();
       state.isSendingChat = true;
       renderChatMediaPreview();
       autoResizeChatInput();
@@ -7189,6 +8087,10 @@
         text: text,
         media_url: media && media.mediaType === 'image' ? media.previewUrl : '',
         media_type: media ? media.mediaType : '',
+        local_blob_url: isVoice && media.localBlobUrl ? media.localBlobUrl : '',
+        voice_duration: isVoice ? (media.duration || 0) : 0,
+        voice_peaks: isVoice ? (media.peaks || []) : [],
+        reply_to_id: replyToId,
         created_at: new Date().toISOString(),
         read_at: '',
         liked_by: []
@@ -7206,10 +8108,19 @@
           receiver_id: peerId,
           text: text,
           mediaBase64: media ? media.base64 : '',
-          mediaName: media ? media.name : ''
+          mediaName: media ? media.name : '',
+          is_voice: isVoice,
+          voice_duration: isVoice ? (media.duration || 0) : 0,
+          voice_peaks: isVoice && Array.isArray(media.peaks) ? media.peaks.join('') : '',
+          reply_to_id: replyToId
         });
         const idx = state.messages.findIndex(m => m.message_id === tempId);
         if (idx !== -1 && res.message) {
+          if (isVoice && media.localBlobUrl) {
+            res.message.local_blob_url = media.localBlobUrl;
+            const vMeta = parseVoiceMeta(res.message.media_url, res.message.message_id);
+            if (vMeta.fileId) voiceBlobCache.set(vMeta.fileId, media.localBlobUrl);
+          }
           state.messages[idx] = res.message;
         }
         renderChatsView(true);
@@ -7794,7 +8705,7 @@
 
       const startChatLongPress = (bubble, clientX, clientY) => {
         cancelChatLongPress();
-        if (!bubble || bubble.dataset.isMe !== '1') return;
+        if (!bubble) return;
         const msgId = bubble.dataset.messageId;
         if (!msgId || String(msgId).startsWith('temp_')) return;
         chatLongPressBubble = bubble;
@@ -7974,6 +8885,53 @@
           return;
         }
 
+        const scrollReplyBtn = e.target.closest('.js-scroll-reply-msg');
+        if (scrollReplyBtn && scrollReplyBtn.dataset.targetMsgId) {
+          e.stopPropagation();
+          scrollToChatMessage(scrollReplyBtn.dataset.targetMsgId);
+          return;
+        }
+
+        const voicePlayBtn = e.target.closest('.js-voice-play-btn');
+        if (voicePlayBtn && voicePlayBtn.dataset.messageId) {
+          e.stopPropagation();
+          handleToggleVoicePlay(voicePlayBtn.dataset.messageId);
+          return;
+        }
+
+        const voiceSpeedBtn = e.target.closest('.js-voice-speed-btn');
+        if (voiceSpeedBtn && voiceSpeedBtn.dataset.messageId) {
+          e.stopPropagation();
+          handleCycleVoiceSpeed(voiceSpeedBtn.dataset.messageId);
+          return;
+        }
+
+        const voiceWave = e.target.closest('.js-voice-wave');
+        if (voiceWave && voiceWave.dataset.messageId) {
+          if (Date.now() - chatLongPressConsumedAt < 500) return;
+          e.stopPropagation();
+          const rect = voiceWave.getBoundingClientRect();
+          const ratio = rect.width > 0 ? (e.clientX - rect.left) / rect.width : 0;
+          handleSeekVoice(voiceWave.dataset.messageId, ratio);
+          return;
+        }
+
+        const voicePreviewPlay = e.target.closest('#chat-voice-preview-play');
+        if (voicePreviewPlay && state.chatPendingMedia && state.chatPendingMedia.localBlobUrl) {
+          e.stopPropagation();
+          if (voicePlayer.previewAudio && !voicePlayer.previewAudio.paused) {
+            stopVoicePreviewPlayback();
+          } else {
+            stopVoicePlayback();
+            const a = new Audio(state.chatPendingMedia.localBlobUrl);
+            voicePlayer.previewAudio = a;
+            voicePreviewPlay.innerHTML = SVG.pause;
+            a.addEventListener('ended', stopVoicePreviewPlayback);
+            a.play().catch(() => stopVoicePreviewPlayback());
+          }
+          return;
+        }
+
         if (e.target.closest('#chat-clear-media-btn')) {
           state.chatPendingMedia = null;
           renderChatMediaPreview();
@@ -8044,6 +9002,7 @@
       document.addEventListener('dblclick', e => {
         const chatBubble = e.target.closest('.js-chat-bubble');
         if (chatBubble && chatBubble.dataset.messageId) {
+          if (e.target.closest('.js-voice-play-btn, .js-voice-wave, .js-voice-speed-btn, .js-scroll-reply-msg')) return;
           if (Date.now() - lastTouchLikeTs < 550 || Date.now() - chatLongPressConsumedAt < 500) return;
           if (lightboxTimer) { clearTimeout(lightboxTimer); lightboxTimer = null; }
           if (sharedPostOpenTimer) { clearTimeout(sharedPostOpenTimer); sharedPostOpenTimer = null; }
@@ -8062,15 +9021,15 @@
         handleToggleLike(wrap.dataset.postId, true);
       });
 
-      // Зажатие своего сообщения в ЛС (телефон: touch, ПК: зажатие ЛКМ или ПКМ)
+      // Зажатие любого сообщения в ЛС (телефон: touch, ПК: зажатие ЛКМ или ПКМ)
       document.addEventListener('touchstart', e => {
         if (e.touches.length !== 1) {
           cancelChatLongPress();
           return;
         }
         const chatBubble = e.target.closest('.js-chat-bubble');
-        if (!chatBubble || chatBubble.dataset.isMe !== '1') return;
-        if (e.target.closest('a, iframe')) return;
+        if (!chatBubble) return;
+        if (e.target.closest('a, iframe, .js-voice-play-btn, .js-voice-speed-btn, .js-scroll-reply-msg')) return;
         const t = e.touches[0];
         startChatLongPress(chatBubble, t.clientX, t.clientY);
       }, { passive: true });
@@ -8088,8 +9047,8 @@
       document.addEventListener('mousedown', e => {
         if (e.button !== 0) return;
         const chatBubble = e.target.closest('.js-chat-bubble');
-        if (!chatBubble || chatBubble.dataset.isMe !== '1') return;
-        if (e.target.closest('a, iframe, button')) return;
+        if (!chatBubble) return;
+        if (e.target.closest('a, iframe, button, .js-voice-wave')) return;
         startChatLongPress(chatBubble, e.clientX, e.clientY);
       });
 
@@ -8104,7 +9063,7 @@
 
       document.addEventListener('contextmenu', e => {
         const chatBubble = e.target.closest('.js-chat-bubble');
-        if (!chatBubble || chatBubble.dataset.isMe !== '1') return;
+        if (!chatBubble) return;
         if (e.target.closest('a, iframe')) return;
         e.preventDefault();
         cancelChatLongPress();
@@ -8121,7 +9080,7 @@
         if (e.changedTouches.length !== 1) return;
         const chatBubble = e.target.closest('.js-chat-bubble');
         if (!chatBubble || !chatBubble.dataset.messageId) return;
-        if (e.target.closest('a, iframe, .js-open-profile-login')) return;
+        if (e.target.closest('a, iframe, .js-open-profile-login, .js-voice-play-btn, .js-voice-wave, .js-voice-speed-btn, .js-scroll-reply-msg')) return;
         const now = Date.now();
         const msgId = chatBubble.dataset.messageId;
         if (lastChatTapMsgId === msgId && (now - lastChatTapTime) < 320) {
@@ -8242,7 +9201,10 @@
         shareSearchInput.focus();
       });
 
-      // События меню действий сообщения (редактировать / удалить)
+      // События меню действий сообщения (ответить / редактировать / удалить)
+      document.getElementById('chat-action-reply-btn').addEventListener('click', () => {
+        if (state.chatActionMessageId) startReplyChatMessage(state.chatActionMessageId);
+      });
       document.getElementById('chat-action-edit-btn').addEventListener('click', () => {
         if (state.chatActionMessageId) startEditChatMessage(state.chatActionMessageId);
       });
@@ -8258,6 +9220,9 @@
       document.getElementById('chat-cancel-edit-btn').addEventListener('click', () => {
         cancelEditChatMessage(true);
       });
+      document.getElementById('chat-cancel-reply-btn').addEventListener('click', () => {
+        cancelReplyChatMessage(true);
+      });
 
       // События чатов
       document.getElementById('chats-refresh-btn').addEventListener('click', () => loadChatsData(false));
@@ -8265,6 +9230,9 @@
         state.activeChatPeerId = null;
         state.chatPendingMedia = null;
         cancelEditChatMessage(false);
+        cancelReplyChatMessage(false);
+        stopVoicePlayback();
+        setChatSendMode('send', false);
         renderChatsView(false);
       });
       document.getElementById('chat-header-peer').addEventListener('click', () => {
@@ -8279,6 +9247,86 @@
         if (file) await handleChatMediaFile(file);
         e.target.value = '';
       });
+      document.getElementById('chat-voice-input').addEventListener('change', async e => {
+        const file = e.target.files && e.target.files[0];
+        if (file) await handleChatVoiceFile(file);
+        e.target.value = '';
+      });
+
+      // Свайп кнопки отправки <-> микрофон (touch + mouse drag на ПК + ПКМ)
+      const chatSendBtn = document.getElementById('chat-send-btn');
+      let sendSwipeActive = false;
+      let sendSwipeStartX = 0;
+      let sendSwipeStartY = 0;
+      let sendSwipeConsumedAt = 0;
+
+      const toggleSendVoiceBySwipe = () => {
+        if (state.editingMessageId || state.isSendingChat) return;
+        const inputEl = document.getElementById('chat-message-input');
+        const hasDraft = (inputEl && inputEl.value.trim().length > 0) || !!state.chatPendingMedia;
+        if (state.chatSendMode === 'send' && hasDraft) return;
+        const next = state.chatSendMode === 'voice' ? 'send' : 'voice';
+        setChatSendMode(next, true);
+        if (navigator.vibrate) {
+          try { navigator.vibrate(15); } catch (err) {}
+        }
+      };
+
+      chatSendBtn.addEventListener('touchstart', e => {
+        if (e.touches.length !== 1) return;
+        sendSwipeActive = true;
+        sendSwipeStartX = e.touches[0].clientX;
+        sendSwipeStartY = e.touches[0].clientY;
+      }, { passive: true });
+
+      chatSendBtn.addEventListener('touchmove', e => {
+        if (!sendSwipeActive || !e.touches.length) return;
+        const dx = e.touches[0].clientX - sendSwipeStartX;
+        const dy = e.touches[0].clientY - sendSwipeStartY;
+        if (Math.hypot(dx, dy) >= 16) {
+          sendSwipeActive = false;
+          sendSwipeConsumedAt = Date.now();
+          e.preventDefault();
+          toggleSendVoiceBySwipe();
+        }
+      }, { passive: false });
+
+      chatSendBtn.addEventListener('touchend', () => { sendSwipeActive = false; }, { passive: true });
+      chatSendBtn.addEventListener('touchcancel', () => { sendSwipeActive = false; }, { passive: true });
+
+      chatSendBtn.addEventListener('mousedown', e => {
+        if (e.button !== 0) return;
+        sendSwipeActive = true;
+        sendSwipeStartX = e.clientX;
+        sendSwipeStartY = e.clientY;
+      });
+
+      window.addEventListener('mousemove', e => {
+        if (!sendSwipeActive) return;
+        if (Math.hypot(e.clientX - sendSwipeStartX, e.clientY - sendSwipeStartY) >= 16) {
+          sendSwipeActive = false;
+          sendSwipeConsumedAt = Date.now();
+          toggleSendVoiceBySwipe();
+        }
+      });
+
+      window.addEventListener('mouseup', () => { sendSwipeActive = false; });
+
+      chatSendBtn.addEventListener('contextmenu', e => {
+        e.preventDefault();
+        sendSwipeConsumedAt = Date.now();
+        toggleSendVoiceBySwipe();
+      });
+
+      chatSendBtn.addEventListener('click', () => {
+        if (Date.now() - sendSwipeConsumedAt < 350) return;
+        if (state.isSendingChat) return;
+        if (state.chatSendMode === 'voice' && !state.editingMessageId) {
+          document.getElementById('chat-voice-input').click();
+          return;
+        }
+        document.getElementById('chat-message-form').requestSubmit();
+      });
 
       const chatInput = document.getElementById('chat-message-input');
       chatInput.addEventListener('input', autoResizeChatInput);
@@ -8286,6 +9334,11 @@
         if (e.key === 'Escape' && state.editingMessageId) {
           e.preventDefault();
           cancelEditChatMessage(true);
+          return;
+        }
+        if (e.key === 'Escape' && state.replyingToMessageId) {
+          e.preventDefault();
+          cancelReplyChatMessage(true);
           return;
         }
         const isTouchDevice = window.matchMedia('(pointer: coarse)').matches;
