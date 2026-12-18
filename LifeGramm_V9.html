@@ -2788,6 +2788,7 @@
         <button type="button" class="nav-item" data-nav="profile">
           <span class="nav-icon-wrap">
             <img id="sidebar-avatar" class="nav-avatar" src="" alt="" referrerpolicy="no-referrer" />
+            <span id="sidebar-profile-badge" class="notif-badge hidden">0</span>
           </span>
           <span class="nav-label">Профиль</span>
         </button>
@@ -2806,6 +2807,7 @@
           <div id="sidebar-switch-login" class="sidebar-account-login"></div>
           <div class="sidebar-account-sub">Сменить аккаунт</div>
         </div>
+        <span id="sidebar-switch-badge" class="account-unread-pill hidden">0</span>
         <svg class="sidebar-account-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 15 12 20 17 15"/><polyline points="7 9 12 4 17 9"/></svg>
       </button>
     </aside>
@@ -2816,6 +2818,7 @@
       <div class="mobile-header-actions">
         <button type="button" id="mobile-switch-btn" class="mobile-icon-btn" aria-label="Сменить аккаунт" title="Сменить аккаунт">
           <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>
+          <span id="mobile-switch-badge" class="notif-badge hidden">0</span>
         </button>
         <button type="button" class="mobile-icon-btn" data-nav="notifications" aria-label="Уведомления">
           <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.3c-.44 0-.86-.16-1.2-.44C7.05 16.65 3.15 13.2 3.15 8.85 3.15 5.95 5.42 3.8 8.22 3.8c1.66 0 3.14.82 3.78 2.08.64-1.26 2.12-2.08 3.78-2.08 2.8 0 5.07 2.15 5.07 5.05 0 4.35-3.9 7.8-7.65 11.01-.34.28-.76.44-1.2.44Z"/></svg>
@@ -2960,6 +2963,7 @@
           <button type="button" id="profile-login-trigger" class="profile-login-btn">
             <span id="profile-login-title"></span>
             <svg id="profile-login-chev" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            <span id="profile-login-badge" class="account-unread-pill hidden">0</span>
           </button>
         </div>
 
@@ -2990,7 +2994,7 @@
 
           <div id="profile-own-actions" class="profile-action-bar">
             <button type="button" id="open-edit-profile-btn" class="profile-action-btn profile-action-btn--secondary">Редактировать профиль</button>
-            <button type="button" id="profile-switch-own-btn" class="profile-action-btn profile-action-btn--secondary">Сменить аккаунт</button>
+            <button type="button" id="profile-switch-own-btn" class="profile-action-btn profile-action-btn--secondary"><span>Сменить аккаунт</span><span id="profile-switch-own-badge" class="account-unread-pill hidden">0</span></button>
           </div>
 
           <div id="profile-other-actions" class="profile-action-bar hidden">
@@ -3031,7 +3035,10 @@
         </span>
       </button>
       <button type="button" class="mobile-nav-btn" data-nav="profile" aria-label="Профиль">
-        <img id="mobile-nav-avatar" class="nav-avatar" src="" alt="" referrerpolicy="no-referrer" />
+        <span class="nav-icon-wrap">
+          <img id="mobile-nav-avatar" class="nav-avatar" src="" alt="" referrerpolicy="no-referrer" />
+          <span id="mobile-profile-badge" class="notif-badge hidden">0</span>
+        </span>
       </button>
     </nav>
   </div>
@@ -3353,6 +3360,9 @@
 
     let sbClient = null;
     let realtimeChatChannel = null;
+    let realtimeChannelSubscribed = false;
+    let realtimeReconnectTimer = null;
+    let lastHiddenAt = 0;
 
     function isSupabaseConfigured() {
       return Boolean(
@@ -3451,6 +3461,8 @@
       followModalMode: 'followers',
       notifications: [],
       unreadCounts: {},
+      liveNotifSeenKeys: new Set(),
+      liveChatSeenKeys: new Set(),
       activeRoute: 'feed',
       viewingProfileId: null,
       previousRoute: 'feed',
@@ -4613,11 +4625,11 @@
         if (!postId || !userId || !text) throw new Error('Комментарий не может быть пустым');
 
         const newComment = {
-          comment_id: makeUid('c'),
+          comment_id: String(payload.comment_id || '').trim() || makeUid('c'),
           post_id: postId,
           user_id: userId,
           text: text,
-          created_at: new Date().toISOString(),
+          created_at: String(payload.created_at || '').trim() || new Date().toISOString(),
           reply_to_id: replyToId,
           reply_to_login: replyToLogin,
           likes: [],
@@ -4768,20 +4780,11 @@
         }
 
         if (shouldFollow) {
-          const existing = await sb
-            .from('follows')
-            .select('*')
-            .eq('follower_id', followerId)
-            .eq('following_id', followingId)
-            .maybeSingle();
-          if (existing.data) {
-            return { status: 'ok', following: true, follow: normalizeFollowRow(existing.data) };
-          }
           const newFollow = {
-            follow_id: makeUid('f'),
+            follow_id: String(payload.follow_id || '').trim() || makeUid('f'),
             follower_id: followerId,
             following_id: followingId,
-            created_at: new Date().toISOString()
+            created_at: String(payload.created_at || '').trim() || new Date().toISOString()
           };
           const { error } = await sb.from('follows').insert(newFollow);
           if (error && error.code !== '23505') throw new Error(error.message);
@@ -4836,14 +4839,14 @@
         }
 
         const newMsg = {
-          message_id: makeUid('m'),
+          message_id: String(payload.message_id || '').trim() || makeUid('m'),
           chat_id: senderId < receiverId ? `${senderId}__${receiverId}` : `${receiverId}__${senderId}`,
           sender_id: senderId,
           receiver_id: receiverId,
           text: text,
           media_url: mediaUrl,
           media_type: mediaType,
-          created_at: new Date().toISOString(),
+          created_at: String(payload.created_at || '').trim() || new Date().toISOString(),
           read_at: null,
           liked_by: []
         };
@@ -4954,8 +4957,605 @@
       throw new Error('Неизвестное действие: ' + action);
     }
 
-    // ==================== SUPABASE REALTIME ДЛЯ МГНОВЕННЫХ ЧАТОВ ====================
+    // ==================== МГНОВЕННЫЙ REALTIME HUB (BROADCAST + POSTGRES CHANGES) ====================
+    const fetchingUnknownUserIds = new Set();
+
+    function ensureKnownUserProfile(uid) {
+      if (!uid || fetchingUnknownUserIds.has(uid)) return;
+      if (state.users.some(u => u && u.user_id === uid)) return;
+      if (state.savedAccounts.some(u => u && u.user_id === uid)) return;
+      if (!isSupabaseConfigured()) return;
+      fetchingUnknownUserIds.add(uid);
+      getSb()
+        .from('users')
+        .select(USER_PUBLIC_COLS)
+        .eq('user_id', uid)
+        .maybeSingle()
+        .then(res => {
+          if (res && res.data) {
+            const u = normalizeUserRow(res.data);
+            if (u && !state.users.some(x => x.user_id === u.user_id)) {
+              state.users.push(u);
+              if (state.activeRoute === 'notifications') renderNotifications();
+              else if (state.activeRoute === 'chats') renderChatsView(false);
+              else if (state.activeRoute === 'profile') renderProfile(state.viewingProfileId);
+              if (state.activeModalPostId) renderPostModal(state.activeModalPostId);
+            }
+          }
+        })
+        .catch(() => {})
+        .finally(() => fetchingUnknownUserIds.delete(uid));
+    }
+
+    function broadcastLiveEvent(eventName, payload) {
+      if (!realtimeChatChannel || !eventName) return;
+      try {
+        realtimeChatChannel.send({
+          type: 'broadcast',
+          event: eventName,
+          payload: payload || {}
+        }).catch(() => {});
+      } catch (e) {}
+    }
+
+    function isSavedAccountId(uid) {
+      return Boolean(uid && state.savedAccounts.some(a => a && a.user_id === uid));
+    }
+
+    function bumpBackgroundAccountNotif(accId, notifKey) {
+      if (!accId || !state.currentUser || accId === state.currentUser.user_id) return;
+      if (!isSavedAccountId(accId)) return;
+      const key = `${accId}:${notifKey}`;
+      if (state.liveNotifSeenKeys.has(key)) return;
+      state.liveNotifSeenKeys.add(key);
+      state.unreadCounts[accId] = (Number(state.unreadCounts[accId]) || 0) + 1;
+      updateAllAccountBadges();
+    }
+
+    function unbumpBackgroundAccountNotif(accId, notifKey) {
+      if (!accId || !state.currentUser || accId === state.currentUser.user_id) return;
+      if (!isSavedAccountId(accId)) return;
+      const key = `${accId}:${notifKey}`;
+      if (state.liveNotifSeenKeys.has(key)) {
+        state.liveNotifSeenKeys.delete(key);
+        state.unreadCounts[accId] = Math.max(0, (Number(state.unreadCounts[accId]) || 0) - 1);
+        updateAllAccountBadges();
+      }
+    }
+
+    function bumpBackgroundAccountChat(accId, messageId) {
+      if (!accId || !state.currentUser || accId === state.currentUser.user_id) return;
+      if (!isSavedAccountId(accId)) return;
+      const key = `${accId}:${messageId}`;
+      if (state.liveChatSeenKeys.has(key)) return;
+      state.liveChatSeenKeys.add(key);
+      state.unreadChatCounts[accId] = (Number(state.unreadChatCounts[accId]) || 0) + 1;
+      updateAllAccountBadges();
+    }
+
+    function unbumpBackgroundAccountChat(accId, messageId) {
+      if (!accId || !state.currentUser || accId === state.currentUser.user_id) return;
+      if (!isSavedAccountId(accId)) return;
+      const key = `${accId}:${messageId}`;
+      if (state.liveChatSeenKeys.has(key)) {
+        state.liveChatSeenKeys.delete(key);
+      }
+      state.unreadChatCounts[accId] = Math.max(0, (Number(state.unreadChatCounts[accId]) || 0) - 1);
+      updateAllAccountBadges();
+    }
+
+    function upsertActiveNotificationLive(notifItem) {
+      if (!notifItem || !notifItem.id || !state.currentUser) return;
+      const idx = state.notifications.findIndex(n => n && n.id === notifItem.id);
+      if (idx !== -1) {
+        state.notifications[idx] = { ...state.notifications[idx], ...notifItem };
+      } else {
+        state.notifications.unshift(notifItem);
+        if (state.notifications.length > 100) state.notifications.length = 100;
+      }
+      state.unreadCounts[state.currentUser.user_id] = getUnreadCountCurrent();
+      if (state.activeRoute === 'notifications') {
+        renderNotifications();
+        if (!document.hidden) markNotificationsAsRead();
+      }
+      updateAllAccountBadges();
+    }
+
+    function removeActiveNotificationLive(notifId) {
+      if (!notifId || !state.currentUser) return;
+      const before = state.notifications.length;
+      state.notifications = state.notifications.filter(n => n && n.id !== notifId);
+      if (state.notifications.length !== before) {
+        state.unreadCounts[state.currentUser.user_id] = getUnreadCountCurrent();
+        if (state.activeRoute === 'notifications') renderNotifications();
+        updateAllAccountBadges();
+      }
+    }
+
+    function patchChatMessageMetaInPlace(messageId) {
+      if (!messageId || !state.currentUser) return false;
+      const metaEl = document.querySelector(`.chat-msg-meta[data-meta-msg-id="${messageId}"]`);
+      if (!metaEl) return false;
+      const m = state.messages.find(x => x.message_id === messageId);
+      if (!m) return false;
+      const isMe = m.sender_id === state.currentUser.user_id;
+      const editedHtml = m.edited_at ? ' · изм.' : '';
+      const statusHtml = isMe
+        ? ((m._sending || String(m.message_id).startsWith('temp_')) ? ' · отправка...' : (m.read_at ? ' · просмотрено' : ''))
+        : '';
+      metaEl.textContent = `${formatRelativeTime(m.created_at)}${editedHtml}${statusHtml}`;
+      return true;
+    }
+
+    function patchAllOutgoingReadInPlace(peerId) {
+      if (!peerId || !state.currentUser) return;
+      const meId = state.currentUser.user_id;
+      state.messages.forEach(m => {
+        if (m.sender_id === meId && m.receiver_id === peerId && m.read_at) {
+          patchChatMessageMetaInPlace(m.message_id);
+        }
+      });
+    }
+
+    function handleIncomingMessageLive(rawRow, sharedPostObj = null) {
+      if (!rawRow || !rawRow.message_id || !state.currentUser) return;
+      const msg = normalizeMessageRow(rawRow);
+      const myUid = state.currentUser.user_id;
+
+      if (sharedPostObj && sharedPostObj.post_id) {
+        mergePosts([normalizePostRow(sharedPostObj)]);
+      }
+
+      // Сообщение для другого сохранённого аккаунта (мгновенный бейдж в профиле и переключателе)
+      if (msg.receiver_id !== myUid && isSavedAccountId(msg.receiver_id)) {
+        if (!msg.read_at) {
+          bumpBackgroundAccountChat(msg.receiver_id, msg.message_id);
+        } else {
+          unbumpBackgroundAccountChat(msg.receiver_id, msg.message_id);
+        }
+      }
+
+      if (msg.sender_id !== myUid && msg.receiver_id !== myUid) return;
+
+      ensureKnownUserProfile(msg.sender_id === myUid ? msg.receiver_id : msg.sender_id);
+
+      const idx = state.messages.findIndex(m => m.message_id === msg.message_id);
+      let isNewIncoming = false;
+      let onlyStatusChanged = false;
+
+      if (idx !== -1) {
+        const prev = state.messages[idx];
+        const mergedReadAt = msg.read_at || prev.read_at || '';
+        const textSame = prev.text === msg.text && prev.media_url === msg.media_url;
+        const likesSame = JSON.stringify(prev.liked_by || []) === JSON.stringify(msg.liked_by || []);
+        onlyStatusChanged = textSame && likesSame && prev.edited_at === msg.edited_at;
+        state.messages[idx] = {
+          ...prev,
+          ...msg,
+          read_at: mergedReadAt,
+          _sending: false
+        };
+      } else {
+        state.messages.push(msg);
+        if (msg.receiver_id === myUid) isNewIncoming = true;
+      }
+
+      if (msg.media_type === 'post' && msg.media_url && !getPostById(msg.media_url)) {
+        apiGet({ mode: 'post', post_id: msg.media_url })
+          .then(res => {
+            if (res && res.post) {
+              mergePosts([res.post]);
+              if (state.activeRoute === 'chats') renderChatsView(false);
+            }
+          })
+          .catch(() => {});
+      }
+
+      // Если чат с этим собеседником сейчас открыт и вкладка активна — мгновенно отмечаем прочитанным!
+      const isOpenActiveChat = Boolean(
+        state.activeRoute === 'chats' &&
+        state.activeChatPeerId === msg.sender_id &&
+        msg.receiver_id === myUid &&
+        !document.hidden
+      );
+      if (isNewIncoming && isOpenActiveChat && !msg.read_at) {
+        const nowIso = new Date().toISOString();
+        const curMsg = state.messages.find(m => m.message_id === msg.message_id);
+        if (curMsg) curMsg.read_at = nowIso;
+        markChatRead(msg.sender_id, true);
+      }
+
+      if (state.chatsLoadedForUid !== myUid) {
+        if (isNewIncoming && !msg.read_at && !isOpenActiveChat) {
+          const seenKey = `${myUid}:${msg.message_id}`;
+          if (!state.liveChatSeenKeys.has(seenKey)) {
+            state.liveChatSeenKeys.add(seenKey);
+            state.unreadChatCount = (Number(state.unreadChatCount) || 0) + 1;
+          }
+        }
+      } else {
+        state.unreadChatCount = state.messages.filter(m => m.receiver_id === myUid && !m.read_at).length;
+      }
+      state.unreadChatCounts[myUid] = state.unreadChatCount;
+
+      if (state.activeRoute === 'chats' && state.activeChatPeerId) {
+        if (onlyStatusChanged && patchChatMessageMetaInPlace(msg.message_id)) {
+          // Мгновенное обновление статуса без перерисовки всей ленты
+        } else {
+          const msgList = document.getElementById('chat-messages-list');
+          const prevTop = msgList ? msgList.scrollTop : 0;
+          const shouldJumpBottom = isNewIncoming && state.chatStickyBottom && !state.chatPendingUnreadMsgId;
+          renderChatsView(shouldJumpBottom);
+          if (!shouldJumpBottom && !state.chatPendingUnreadMsgId && msgList) msgList.scrollTop = prevTop;
+        }
+      } else if (state.activeRoute === 'chats') {
+        renderChatsView(false);
+      }
+
+      updateAllAccountBadges();
+    }
+
+    function handleIncomingMessageDeleteLive(oldRow) {
+      if (!oldRow || !oldRow.message_id || !state.currentUser) return;
+      const myUid = state.currentUser.user_id;
+      const msgId = String(oldRow.message_id);
+
+      if (oldRow.receiver_id && oldRow.receiver_id !== myUid && isSavedAccountId(oldRow.receiver_id) && !oldRow.read_at) {
+        unbumpBackgroundAccountChat(oldRow.receiver_id, msgId);
+      }
+
+      const prevLen = state.messages.length;
+      state.messages = state.messages.filter(m => m.message_id !== msgId);
+      if (state.editingMessageId === msgId) cancelEditChatMessage(false);
+      if (state.replyingToMessageId === msgId) cancelReplyChatMessage(false);
+
+      if (state.chatsLoadedForUid === myUid) {
+        state.unreadChatCount = state.messages.filter(m => m.receiver_id === myUid && !m.read_at).length;
+      } else if (oldRow.receiver_id === myUid && !oldRow.read_at) {
+        state.unreadChatCount = Math.max(0, (Number(state.unreadChatCount) || 0) - 1);
+      }
+      state.unreadChatCounts[myUid] = state.unreadChatCount;
+
+      if (state.activeRoute === 'chats' && state.messages.length !== prevLen) {
+        const msgList = document.getElementById('chat-messages-list');
+        const prevTop = msgList ? msgList.scrollTop : 0;
+        renderChatsView(false);
+        if (msgList) msgList.scrollTop = prevTop;
+      }
+      updateAllAccountBadges();
+    }
+
+    function handleIncomingChatReadLive(data) {
+      if (!data || !state.currentUser) return;
+      const readerId = String(data.reader_id || '');
+      const peerId = String(data.peer_id || '');
+      const readAt = String(data.read_at || new Date().toISOString());
+      if (!readerId || !peerId) return;
+
+      const myUid = state.currentUser.user_id;
+
+      // Собеседник прочитал НАШИ сообщения — мгновенно ставим «просмотрено»
+      if (peerId === myUid) {
+        let changed = false;
+        state.messages.forEach(m => {
+          if (m.sender_id === myUid && m.receiver_id === readerId && !m.read_at) {
+            m.read_at = readAt;
+            changed = true;
+          }
+        });
+        if (changed && state.activeRoute === 'chats' && state.activeChatPeerId === readerId) {
+          patchAllOutgoingReadInPlace(readerId);
+        }
+      }
+
+      // Мы сами прочитали этот чат на другом устройстве
+      if (readerId === myUid) {
+        let changed = false;
+        state.messages.forEach(m => {
+          if (m.sender_id === peerId && m.receiver_id === myUid && !m.read_at) {
+            m.read_at = readAt;
+            changed = true;
+          }
+        });
+        if (changed) {
+          state.unreadChatCount = state.messages.filter(m => m.receiver_id === myUid && !m.read_at).length;
+          state.unreadChatCounts[myUid] = state.unreadChatCount;
+          if (state.activeRoute === 'chats') renderChatsView(false);
+          updateAllAccountBadges();
+        }
+      }
+
+      // Другой сохранённый аккаунт прочитал чат на другом устройстве — пересчитываем его бейдж
+      if (readerId !== myUid && isSavedAccountId(readerId)) {
+        if (isSupabaseConfigured()) {
+          getSb()
+            .from('messages')
+            .select('message_id', { count: 'exact', head: true })
+            .eq('receiver_id', readerId)
+            .is('read_at', null)
+            .then(res => {
+              if (typeof res.count === 'number') {
+                state.unreadChatCounts[readerId] = res.count;
+                updateAllAccountBadges();
+              }
+            })
+            .catch(() => {});
+        }
+      }
+    }
+
+    function evaluateCommentNotifForAccounts(comment, postOwnerId, postThumb) {
+      if (!comment || !comment.comment_id || !state.currentUser) return;
+      const myUid = state.currentUser.user_id;
+      const commentText = String(comment.text || '');
+      const replyLoginLow = String(comment.reply_to_login || '').toLowerCase();
+
+      state.savedAccounts.forEach(acc => {
+        if (!acc || !acc.user_id || acc.user_id === comment.user_id) return;
+        const accLoginLow = String(acc.login || '').toLowerCase();
+        const mentionRegex = accLoginLow
+          ? new RegExp('(?:^|[\s(])@' + escapeRegexClient(accLoginLow) + '(?=$|[\s.,!?;:)\n])', 'i')
+          : null;
+
+        const isCommentOnMyPost = Boolean(postOwnerId && postOwnerId === acc.user_id);
+        const isReplyToMe = Boolean(replyLoginLow && accLoginLow && replyLoginLow === accLoginLow);
+        const isMentionToMe = Boolean(mentionRegex && mentionRegex.test(commentText));
+
+        if (!isCommentOnMyPost && !isReplyToMe && !isMentionToMe) return;
+
+        const notifType = isReplyToMe ? 'reply' : (isMentionToMe ? 'mention' : 'comment');
+        const notifId = 'c_' + comment.comment_id;
+
+        if (acc.user_id === myUid) {
+          upsertActiveNotificationLive({
+            id: notifId,
+            type: notifType,
+            actor_id: comment.user_id,
+            created_at: comment.created_at,
+            comment: comment,
+            post_id: comment.post_id,
+            post_thumb: postThumb || ''
+          });
+        } else {
+          bumpBackgroundAccountNotif(acc.user_id, notifId);
+        }
+      });
+    }
+
+    function handleIncomingCommentLive(rawComment, postOwnerId = '', postThumb = '') {
+      if (!rawComment || !rawComment.comment_id || !state.currentUser) return;
+      const c = normalizeCommentRow(rawComment);
+      ensureKnownUserProfile(c.user_id);
+
+      const idx = state.comments.findIndex(x => x.comment_id === c.comment_id);
+      if (idx !== -1) state.comments[idx] = c;
+      else state.comments.push(c);
+
+      // Обновляем счётчик комментариев в карточке ленты точечно
+      const count = state.comments.filter(x => x.post_id === c.post_id).length;
+      document.querySelectorAll(`.js-open-post-modal[data-post-id="${c.post_id}"] .action-count`).forEach(el => {
+        el.textContent = String(count);
+      });
+      if (state.activeModalPostId === c.post_id) {
+        const scroll = document.getElementById('modal-post-scroll');
+        const prevTop = scroll ? scroll.scrollTop : 0;
+        const nearBottom = scroll ? (scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight) < 80 : false;
+        renderPostModal(c.post_id);
+        if (scroll) scroll.scrollTop = nearBottom ? scroll.scrollHeight : prevTop;
+      }
+
+      const localPost = getPostById(c.post_id);
+      const ownerId = postOwnerId || (localPost ? localPost.user_id : '');
+      const thumb = postThumb || (localPost ? (localPost.image_url || '') : '');
+
+      if (ownerId) {
+        evaluateCommentNotifForAccounts(c, ownerId, thumb);
+      } else if (isSupabaseConfigured()) {
+        getSb()
+          .from('posts')
+          .select('post_id, user_id, image_urls')
+          .eq('post_id', c.post_id)
+          .maybeSingle()
+          .then(res => {
+            if (res && res.data) {
+              const urls = Array.isArray(res.data.image_urls) ? res.data.image_urls : [];
+              evaluateCommentNotifForAccounts(c, String(res.data.user_id || ''), urls[0] || '');
+            } else {
+              evaluateCommentNotifForAccounts(c, '', '');
+            }
+          })
+          .catch(() => evaluateCommentNotifForAccounts(c, '', ''));
+      }
+    }
+
+    function handleIncomingCommentDeleteLive(commentId, postId = '') {
+      if (!commentId || !state.currentUser) return;
+      const existing = state.comments.find(c => c.comment_id === commentId);
+      const targetPostId = postId || (existing ? existing.post_id : '');
+      state.comments = state.comments.filter(c => c.comment_id !== commentId);
+      removeActiveNotificationLive('c_' + commentId);
+
+      if (targetPostId) {
+        const count = state.comments.filter(x => x.post_id === targetPostId).length;
+        document.querySelectorAll(`.js-open-post-modal[data-post-id="${targetPostId}"] .action-count`).forEach(el => {
+          el.textContent = String(count);
+        });
+        if (state.activeModalPostId === targetPostId) {
+          const scroll = document.getElementById('modal-post-scroll');
+          const prevTop = scroll ? scroll.scrollTop : 0;
+          renderPostModal(targetPostId);
+          if (scroll) scroll.scrollTop = prevTop;
+        }
+      }
+    }
+
+    function handleIncomingPostLikeLive(data) {
+      if (!data || !data.post_id || !state.currentUser) return;
+      const postId = String(data.post_id);
+      const actorId = String(data.user_id || '');
+      const liked = Boolean(data.liked);
+      const createdAt = String(data.created_at || new Date().toISOString());
+      const post = getPostById(postId);
+      const postOwnerId = String(data.post_owner_id || (post ? post.user_id : ''));
+      const postThumb = String(data.post_thumb || (post ? (post.image_url || '') : ''));
+
+      if (actorId) ensureKnownUserProfile(actorId);
+
+      if (post) {
+        if (Array.isArray(data.liked_by)) {
+          post.liked_by = data.liked_by.map(String);
+        } else if (actorId) {
+          post.liked_by = (Array.isArray(post.liked_by) ? post.liked_by : []).filter(id => id !== actorId);
+          if (liked) post.liked_by.push(actorId);
+        }
+        const totalLikes = (Number(post.base_likes) || 50) + (post.liked_by ? post.liked_by.length : 0);
+        const card = document.querySelector(`.post-card[data-post-id="${postId}"] .post-likes`);
+        if (card) card.textContent = `Нравится: ${formatNumber(totalLikes)}`;
+        if (state.activeRoute === 'profile' && state.viewingProfileId === post.user_id) {
+          renderProfile(state.viewingProfileId);
+        }
+      }
+
+      if (postOwnerId && actorId && postOwnerId !== actorId) {
+        const notifId = `like_${postId}_${actorId}`;
+        if (postOwnerId === state.currentUser.user_id) {
+          if (liked) {
+            upsertActiveNotificationLive({
+              id: notifId,
+              type: 'like',
+              actor_id: actorId,
+              created_at: createdAt,
+              comment: null,
+              post_id: postId,
+              post_thumb: postThumb
+            });
+          } else {
+            removeActiveNotificationLive(notifId);
+          }
+        } else if (isSavedAccountId(postOwnerId)) {
+          if (liked) bumpBackgroundAccountNotif(postOwnerId, notifId);
+          else unbumpBackgroundAccountNotif(postOwnerId, notifId);
+        }
+      }
+    }
+
+    function handleIncomingPostNewLive(rawPost) {
+      if (!rawPost || !rawPost.post_id || !state.currentUser) return;
+      const post = normalizePostRow(rawPost);
+      ensureKnownUserProfile(post.user_id);
+
+      const hadPost = Boolean(getPostById(post.post_id));
+      mergePosts([post]);
+      if (!hadPost && typeof state.userPostCounts[post.user_id] === 'number') {
+        state.userPostCounts[post.user_id]++;
+      }
+
+      const myUid = state.currentUser.user_id;
+      if (!hadPost && (post.user_id === myUid || isFollowingUser(myUid, post.user_id))) {
+        if (!state.feedPostIds.includes(post.post_id)) {
+          state.feedPostIds.unshift(post.post_id);
+          state.feedTotal++;
+          if (state.activeRoute === 'feed') renderFeed();
+        }
+      }
+      if (state.activeRoute === 'profile' && state.viewingProfileId === post.user_id) {
+        renderProfile(post.user_id);
+      }
+
+      // Проверяем @упоминания в подписи нового поста для всех сохранённых аккаунтов
+      if (post.caption) {
+        state.savedAccounts.forEach(acc => {
+          if (!acc || !acc.user_id || acc.user_id === post.user_id) return;
+          const accLoginLow = String(acc.login || '').toLowerCase();
+          if (!accLoginLow) return;
+          const mentionRegex = new RegExp('(?:^|[\s(])@' + escapeRegexClient(accLoginLow) + '(?=$|[\s.,!?;:)\n])', 'i');
+          if (!mentionRegex.test(post.caption)) return;
+
+          const notifId = 'pm_' + post.post_id;
+          if (acc.user_id === myUid) {
+            upsertActiveNotificationLive({
+              id: notifId,
+              type: 'post_mention',
+              actor_id: post.user_id,
+              created_at: post.created_at,
+              comment: null,
+              snippet: post.caption,
+              post_id: post.post_id,
+              post_thumb: post.image_url || ''
+            });
+          } else {
+            bumpBackgroundAccountNotif(acc.user_id, notifId);
+          }
+        });
+      }
+    }
+
+    function handleIncomingFollowLive(data) {
+      if (!data || !state.currentUser) return;
+      const following = Boolean(data.following);
+      const followObj = data.follow ? normalizeFollowRow(data.follow) : null;
+      const followerId = String(data.follower_id || (followObj ? followObj.follower_id : ''));
+      const followingId = String(data.following_id || (followObj ? followObj.following_id : ''));
+      if (!followerId || !followingId || followerId === followingId) return;
+
+      ensureKnownUserProfile(followerId);
+      ensureKnownUserProfile(followingId);
+
+      const existing = state.follows.find(f => f && f.follower_id === followerId && f.following_id === followingId);
+      const followId = String((followObj && followObj.follow_id) || (existing && existing.follow_id) || `${followerId}_${followingId}`);
+      const createdAt = String((followObj && followObj.created_at) || new Date().toISOString());
+
+      if (following) {
+        if (!existing) {
+          state.follows.push(followObj || {
+            follow_id: followId,
+            follower_id: followerId,
+            following_id: followingId,
+            created_at: createdAt
+          });
+        }
+      } else {
+        state.follows = state.follows.filter(f => !(f && f.follower_id === followerId && f.following_id === followingId));
+      }
+
+      if (state.activeRoute === 'profile' && (state.viewingProfileId === followingId || state.viewingProfileId === followerId)) {
+        renderProfile(state.viewingProfileId);
+      }
+      if (state.activeRoute === 'search') renderSearchView();
+      if (!document.getElementById('follow-list-modal').classList.contains('hidden')) {
+        renderFollowListModal();
+      }
+
+      const notifId = 'follow_' + followId;
+      if (followingId === state.currentUser.user_id) {
+        if (following) {
+          upsertActiveNotificationLive({
+            id: notifId,
+            type: 'follow',
+            actor_id: followerId,
+            created_at: createdAt,
+            comment: null,
+            post_id: '',
+            post_thumb: ''
+          });
+        } else {
+          state.notifications = state.notifications.filter(n => !(n && n.type === 'follow' && n.actor_id === followerId));
+          state.unreadCounts[state.currentUser.user_id] = getUnreadCountCurrent();
+          if (state.activeRoute === 'notifications') renderNotifications();
+          updateAllAccountBadges();
+        }
+      } else if (isSavedAccountId(followingId)) {
+        if (following) bumpBackgroundAccountNotif(followingId, `follow_${followerId}_${followingId}`);
+        else unbumpBackgroundAccountNotif(followingId, `follow_${followerId}_${followingId}`);
+      }
+    }
+
     function stopRealtimeChats() {
+      if (realtimeReconnectTimer) {
+        clearTimeout(realtimeReconnectTimer);
+        realtimeReconnectTimer = null;
+      }
+      realtimeChannelSubscribed = false;
       if (realtimeChatChannel && sbClient) {
         try { sbClient.removeChannel(realtimeChatChannel); } catch (e) {}
       }
@@ -4970,92 +5570,190 @@
 
       const myUid = state.currentUser.user_id;
       realtimeChatChannel = sb
-        .channel(`lifegramm-msgs-${myUid}`)
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, payload => {
-          if (!state.currentUser || state.currentUser.user_id !== myUid) return;
-
-          if (payload.eventType === 'DELETE') {
-            const oldRow = payload.old;
-            if (!oldRow || !oldRow.message_id) return;
-            const prevLen = state.messages.length;
-            state.messages = state.messages.filter(m => m.message_id !== String(oldRow.message_id));
-            if (state.editingMessageId === String(oldRow.message_id)) {
-              cancelEditChatMessage(false);
-            }
-            if (state.replyingToMessageId === String(oldRow.message_id)) {
-              cancelReplyChatMessage(false);
-            }
-            if (state.chatsLoadedForUid === myUid) {
-              state.unreadChatCount = state.messages.filter(m => m.receiver_id === myUid && !m.read_at).length;
-            } else if (oldRow.receiver_id === myUid && !oldRow.read_at) {
-              state.unreadChatCount = Math.max(0, (Number(state.unreadChatCount) || 0) - 1);
-            }
-            state.unreadChatCounts[myUid] = state.unreadChatCount;
-            if (state.activeRoute === 'chats' && state.messages.length !== prevLen) {
+        .channel('lifegramm-live-bus', {
+          config: { broadcast: { self: false, ack: false } }
+        })
+        // === СЛОЙ 1: МГНОВЕННЫЙ BROADCAST (~40-80 мс, работает без доп. SQL) ===
+        .on('broadcast', { event: 'msg_new' }, ({ payload }) => {
+          if (payload && payload.message) handleIncomingMessageLive(payload.message, payload.shared_post || null);
+        })
+        .on('broadcast', { event: 'msg_edit' }, ({ payload }) => {
+          if (!payload || !payload.message_id) return;
+          const existing = state.messages.find(m => m.message_id === payload.message_id);
+          if (existing) {
+            existing.text = payload.text !== undefined ? payload.text : existing.text;
+            existing.edited_at = payload.edited_at !== undefined ? payload.edited_at : existing.edited_at;
+            if (state.activeRoute === 'chats') {
               const msgList = document.getElementById('chat-messages-list');
               const prevTop = msgList ? msgList.scrollTop : 0;
               renderChatsView(false);
               if (msgList) msgList.scrollTop = prevTop;
             }
-            updateChatBadges();
+          }
+        })
+        .on('broadcast', { event: 'msg_delete' }, ({ payload }) => {
+          if (payload && payload.message_id) handleIncomingMessageDeleteLive(payload);
+        })
+        .on('broadcast', { event: 'msg_like' }, ({ payload }) => {
+          if (!payload || !payload.message_id) return;
+          const existing = state.messages.find(m => m.message_id === payload.message_id);
+          if (existing && Array.isArray(payload.liked_by)) {
+            existing.liked_by = payload.liked_by.map(String);
+            if (state.activeRoute === 'chats') {
+              const msgList = document.getElementById('chat-messages-list');
+              const prevTop = msgList ? msgList.scrollTop : 0;
+              renderChatsView(false);
+              if (msgList) msgList.scrollTop = prevTop;
+            }
+          }
+        })
+        .on('broadcast', { event: 'chat_read' }, ({ payload }) => {
+          handleIncomingChatReadLive(payload);
+        })
+        .on('broadcast', { event: 'comment_new' }, ({ payload }) => {
+          if (payload && payload.comment) {
+            handleIncomingCommentLive(payload.comment, payload.post_owner_id || '', payload.post_thumb || '');
+          }
+        })
+        .on('broadcast', { event: 'comment_edit' }, ({ payload }) => {
+          if (!payload || !payload.comment_id) return;
+          const c = state.comments.find(x => x.comment_id === payload.comment_id);
+          if (c) {
+            c.text = payload.text || c.text;
+            c.edited_at = payload.edited_at || c.edited_at;
+            if (state.activeModalPostId === c.post_id) renderPostModal(c.post_id);
+          }
+        })
+        .on('broadcast', { event: 'comment_delete' }, ({ payload }) => {
+          if (payload && payload.comment_id) handleIncomingCommentDeleteLive(payload.comment_id, payload.post_id || '');
+        })
+        .on('broadcast', { event: 'comment_vote' }, ({ payload }) => {
+          if (!payload || !payload.comment_id) return;
+          const c = state.comments.find(x => x.comment_id === payload.comment_id);
+          if (c) {
+            if (Array.isArray(payload.likes)) c.likes = payload.likes.map(String);
+            if (Array.isArray(payload.dislikes)) c.dislikes = payload.dislikes.map(String);
+            if (state.activeModalPostId === c.post_id) {
+              const scroll = document.getElementById('modal-post-scroll');
+              const prevTop = scroll ? scroll.scrollTop : 0;
+              renderPostModal(c.post_id);
+              if (scroll) scroll.scrollTop = prevTop;
+            }
+          }
+        })
+        .on('broadcast', { event: 'post_like' }, ({ payload }) => {
+          handleIncomingPostLikeLive(payload);
+        })
+        .on('broadcast', { event: 'post_new' }, ({ payload }) => {
+          if (payload && payload.post) handleIncomingPostNewLive(payload.post);
+        })
+        .on('broadcast', { event: 'follow_change' }, ({ payload }) => {
+          handleIncomingFollowLive(payload);
+        })
+        .on('broadcast', { event: 'notif_read' }, ({ payload }) => {
+          if (!payload || !payload.user_id || !state.currentUser) return;
+          const uid = String(payload.user_id);
+          const seenAt = String(payload.seen_at || '');
+          if (uid === state.currentUser.user_id && seenAt) {
+            state.currentUser.notif_seen_at = seenAt;
+            setLocalNotifSeenAt(uid, seenAt);
+            state.unreadCounts[uid] = 0;
+            updateAllAccountBadges();
+          } else if (isSavedAccountId(uid)) {
+            state.unreadCounts[uid] = 0;
+            updateAllAccountBadges();
+          }
+        })
+        // === СЛОЙ 2: POSTGRES CHANGES (ГАРАНТИРОВАННЫЙ РЕЗЕРВ ИЗ БАЗЫ) ===
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, payload => {
+          if (!state.currentUser || state.currentUser.user_id !== myUid) return;
+          if (payload.eventType === 'DELETE') {
+            handleIncomingMessageDeleteLive(payload.old);
             return;
           }
-
-          const row = payload.new;
-          if (!row || !row.message_id) return;
-          if (row.sender_id !== myUid && row.receiver_id !== myUid) return;
-
-          const msg = normalizeMessageRow(row);
-          const idx = state.messages.findIndex(m => m.message_id === msg.message_id);
-          let isNewIncoming = false;
-
-          if (idx !== -1) {
-            state.messages[idx] = msg;
-          } else {
-            // Если это оптимистично отправленное нами сообщение, которое ещё не заменено — не дублируем
-            if (msg.sender_id === myUid && state.messages.some(m => String(m.message_id).startsWith('temp_m_') && m.receiver_id === msg.receiver_id && m.text === msg.text && m.media_type === msg.media_type)) {
-              return;
-            }
-            state.messages.push(msg);
-            if (msg.receiver_id === myUid) isNewIncoming = true;
-          }
-
-          if (msg.media_type === 'post' && msg.media_url && !getPostById(msg.media_url)) {
-            apiGet({ mode: 'post', post_id: msg.media_url })
-              .then(res => {
-                if (res && res.post) {
-                  mergePosts([res.post]);
-                  if (state.activeRoute === 'chats') renderChatsView(false);
-                }
-              })
-              .catch(() => {});
-          }
-
-          if (state.chatsLoadedForUid !== myUid) {
-            if (isNewIncoming && !msg.read_at) {
-              state.unreadChatCount = (Number(state.unreadChatCount) || 0) + 1;
-            }
-          } else {
-            state.unreadChatCount = state.messages.filter(m => m.receiver_id === myUid && !m.read_at).length;
-          }
-          state.unreadChatCounts[myUid] = state.unreadChatCount;
-
-          if (state.activeRoute === 'chats' && state.activeChatPeerId) {
-            if (isNewIncoming && msg.sender_id === state.activeChatPeerId && !document.hidden) {
-              markChatRead(state.activeChatPeerId);
-            }
-            const msgList = document.getElementById('chat-messages-list');
-            const prevTop = msgList ? msgList.scrollTop : 0;
-            const shouldJumpBottom = isNewIncoming && state.chatStickyBottom && !state.chatPendingUnreadMsgId;
-            renderChatsView(shouldJumpBottom);
-            if (!shouldJumpBottom && !state.chatPendingUnreadMsgId && msgList) msgList.scrollTop = prevTop;
-          } else if (state.activeRoute === 'chats') {
-            renderChatsView(false);
-          }
-
-          updateChatBadges();
+          handleIncomingMessageLive(payload.new);
         })
-        .subscribe();
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'comments' }, payload => {
+          if (!state.currentUser || state.currentUser.user_id !== myUid) return;
+          if (payload.eventType === 'DELETE') {
+            if (payload.old && payload.old.comment_id) {
+              handleIncomingCommentDeleteLive(String(payload.old.comment_id), String(payload.old.post_id || ''));
+            }
+            return;
+          }
+          if (payload.new && payload.new.comment_id) {
+            handleIncomingCommentLive(payload.new);
+          }
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'follows' }, payload => {
+          if (!state.currentUser || state.currentUser.user_id !== myUid) return;
+          if (payload.eventType === 'DELETE' && payload.old) {
+            handleIncomingFollowLive({
+              following: false,
+              follower_id: payload.old.follower_id,
+              following_id: payload.old.following_id
+            });
+            return;
+          }
+          if (payload.eventType === 'INSERT' && payload.new) {
+            handleIncomingFollowLive({
+              following: true,
+              follow: payload.new,
+              follower_id: payload.new.follower_id,
+              following_id: payload.new.following_id
+            });
+          }
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, payload => {
+          if (!state.currentUser || state.currentUser.user_id !== myUid) return;
+          if (payload.eventType === 'INSERT' && payload.new) {
+            handleIncomingPostNewLive(payload.new);
+            return;
+          }
+          if (payload.eventType === 'UPDATE' && payload.new) {
+            const newPost = normalizePostRow(payload.new);
+            const oldPost = getPostById(newPost.post_id);
+            const oldLiked = oldPost && Array.isArray(oldPost.liked_by) ? oldPost.liked_by : [];
+            const newLiked = Array.isArray(newPost.liked_by) ? newPost.liked_by : [];
+            mergePosts([newPost]);
+
+            const added = newLiked.filter(id => !oldLiked.includes(id));
+            const removed = oldLiked.filter(id => !newLiked.includes(id));
+            added.forEach(actorId => {
+              handleIncomingPostLikeLive({
+                post_id: newPost.post_id,
+                post_owner_id: newPost.user_id,
+                post_thumb: newPost.image_url || '',
+                user_id: actorId,
+                liked: true,
+                liked_by: newLiked
+              });
+            });
+            removed.forEach(actorId => {
+              handleIncomingPostLikeLive({
+                post_id: newPost.post_id,
+                post_owner_id: newPost.user_id,
+                post_thumb: newPost.image_url || '',
+                user_id: actorId,
+                liked: false,
+                liked_by: newLiked
+              });
+            });
+          }
+        })
+        .subscribe(status => {
+          realtimeChannelSubscribed = (status === 'SUBSCRIBED');
+          if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+            if (!realtimeReconnectTimer && state.currentUser && !state.isAddingAccount) {
+              realtimeReconnectTimer = setTimeout(() => {
+                realtimeReconnectTimer = null;
+                if (state.currentUser && !state.isAddingAccount) {
+                  setupRealtimeChats();
+                }
+              }, 2500);
+            }
+          }
+        });
     }
 
     function getFeedCacheKey() {
@@ -5161,6 +5859,54 @@
       return Number(state.unreadChatCount) || 0;
     }
 
+    function getOtherAccountsUnreadTotal() {
+      if (!state.currentUser || !Array.isArray(state.savedAccounts)) return 0;
+      const myUid = state.currentUser.user_id;
+      let total = 0;
+      state.savedAccounts.forEach(acc => {
+        if (!acc || !acc.user_id || acc.user_id === myUid) return;
+        total += (Number(state.unreadCounts[acc.user_id]) || 0) + (Number(state.unreadChatCounts[acc.user_id]) || 0);
+      });
+      return total;
+    }
+
+    function updateOtherAccountsBadges() {
+      const otherCount = getOtherAccountsUnreadTotal();
+      const label = otherCount > 99 ? '99+' : String(otherCount);
+      const isViewingOwnProfile = Boolean(
+        state.currentUser &&
+        state.activeRoute === 'profile' &&
+        state.viewingProfileId === state.currentUser.user_id
+      );
+
+      ['mobile-profile-badge', 'sidebar-profile-badge', 'mobile-switch-badge', 'sidebar-switch-badge'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (otherCount > 0) {
+          el.textContent = label;
+          el.classList.remove('hidden');
+        } else {
+          el.classList.add('hidden');
+        }
+      });
+
+      ['profile-login-badge', 'profile-switch-own-badge'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (otherCount > 0 && isViewingOwnProfile) {
+          el.textContent = label;
+          el.classList.remove('hidden');
+        } else {
+          el.classList.add('hidden');
+        }
+      });
+
+      const accModal = document.getElementById('accounts-modal');
+      if (accModal && !accModal.classList.contains('hidden')) {
+        renderAccountsModal();
+      }
+    }
+
     function updateChatBadges() {
       const count = getUnreadChatCountCurrent();
       ['sidebar-chat-badge', 'mobile-chat-badge'].forEach(id => {
@@ -5173,6 +5919,12 @@
           el.classList.add('hidden');
         }
       });
+      updateOtherAccountsBadges();
+    }
+
+    function updateAllAccountBadges() {
+      updateNotifBadges();
+      updateChatBadges();
     }
 
     async function markNotificationsAsRead() {
@@ -5183,7 +5935,8 @@
       state.unreadCounts[state.currentUser.user_id] = 0;
       upsertSavedAccount(state.currentUser, true);
       setLocalNotifSeenAt(state.currentUser.user_id, nowIso);
-      updateNotifBadges();
+      updateAllAccountBadges();
+      broadcastLiveEvent('notif_read', { user_id: state.currentUser.user_id, seen_at: nowIso });
 
       try {
         await apiPost({
@@ -5307,8 +6060,14 @@
             state.userPostCounts = { ...state.userPostCounts, ...fresh.post_counts };
           }
           if (Array.isArray(fresh.notifications)) state.notifications = fresh.notifications;
-          if (fresh.unread_counts) state.unreadCounts = fresh.unread_counts;
-          if (fresh.unread_chat_counts) state.unreadChatCounts = fresh.unread_chat_counts;
+          if (fresh.unread_counts) {
+            state.unreadCounts = fresh.unread_counts;
+            state.liveNotifSeenKeys.clear();
+          }
+          if (fresh.unread_chat_counts) {
+            state.unreadChatCounts = fresh.unread_chat_counts;
+            state.liveChatSeenKeys.clear();
+          }
           if (typeof fresh.unread_chat_count === 'number') {
             state.unreadChatCount = fresh.unread_chat_count;
             if (state.activeRoute === 'chats') {
@@ -5952,8 +6711,7 @@
       else renderProfile(state.viewingProfileId);
 
       updateChatBodyScrollLock();
-      updateNotifBadges();
-      updateChatBadges();
+      updateAllAccountBadges();
     }
 
     // ==================== POST MODAL, COMPOSER, MENTIONS & KEYBOARD ====================
@@ -6506,6 +7264,21 @@
       if (next) post.liked_by.push(uid);
       else post.liked_by = post.liked_by.filter(id => id !== uid);
 
+      const nowIso = new Date().toISOString();
+      broadcastLiveEvent('post_like', {
+        post_id: postId,
+        post_owner_id: post.user_id,
+        post_thumb: post.image_url || '',
+        user_id: uid,
+        liked: next,
+        liked_by: [...post.liked_by],
+        created_at: nowIso
+      });
+      if (post.user_id !== uid && isSavedAccountId(post.user_id)) {
+        if (next) bumpBackgroundAccountNotif(post.user_id, `like_${postId}_${uid}`);
+        else unbumpBackgroundAccountNotif(post.user_id, `like_${postId}_${uid}`);
+      }
+
       saveCache();
       renderCurrentView();
       if (state.activeModalPostId === postId) renderPostModal(postId);
@@ -6535,13 +7308,14 @@
       const replyToLogin = state.replyTarget ? state.replyTarget.login : '';
       clearReplyTarget();
 
-      const tempId = 'temp_' + Date.now();
+      const commentId = makeUid('c');
+      const createdAt = new Date().toISOString();
       const optimistic = {
-        comment_id: tempId,
+        comment_id: commentId,
         post_id: postId,
         user_id: state.currentUser.user_id,
         text: text,
-        created_at: new Date().toISOString(),
+        created_at: createdAt,
         reply_to_id: replyToId,
         reply_to_login: replyToLogin,
         likes: [],
@@ -6550,12 +7324,24 @@
       };
 
       state.comments.push(optimistic);
+      const targetPost = getPostById(postId);
+      broadcastLiveEvent('comment_new', {
+        comment: optimistic,
+        post_owner_id: targetPost ? targetPost.user_id : '',
+        post_thumb: targetPost ? (targetPost.image_url || '') : ''
+      });
+      evaluateCommentNotifForAccounts(
+        optimistic,
+        targetPost ? targetPost.user_id : '',
+        targetPost ? (targetPost.image_url || '') : ''
+      );
+
       saveCache();
       renderCurrentView();
       if (state.activeModalPostId === postId) {
         renderPostModal(postId);
         const scroll = document.getElementById('modal-post-scroll');
-        const newEl = scroll ? scroll.querySelector(`.comment-item[data-comment-id="${tempId}"]`) : null;
+        const newEl = scroll ? scroll.querySelector(`.comment-item[data-comment-id="${commentId}"]`) : null;
         if (newEl && replyToId) {
           newEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         } else if (scroll) {
@@ -6567,27 +7353,22 @@
       try {
         const res = await apiPost({
           action: 'addComment',
+          comment_id: commentId,
+          created_at: createdAt,
           post_id: postId,
           user_id: state.currentUser.user_id,
           text: text,
           reply_to_id: replyToId,
           reply_to_login: replyToLogin
         });
-        const idx = state.comments.findIndex(c => c.comment_id === tempId);
+        const idx = state.comments.findIndex(c => c.comment_id === commentId);
         if (idx !== -1 && res.comment) {
-          const realId = res.comment.comment_id;
           state.comments[idx] = res.comment;
-          state.comments.forEach(c => {
-            if (c.reply_to_id === tempId) c.reply_to_id = realId;
-          });
-          if (state.replyTarget && state.replyTarget.comment_id === tempId) {
-            state.replyTarget.comment_id = realId;
-          }
         }
         saveCache();
         if (state.activeModalPostId === postId) renderPostModal(postId);
       } catch (err) {
-        state.comments = state.comments.filter(c => c.comment_id !== tempId);
+        state.comments = state.comments.filter(c => c.comment_id !== commentId);
         saveCache();
         renderCurrentView();
         if (state.activeModalPostId === postId) renderPostModal(postId);
@@ -6609,6 +7390,7 @@
 
       comment.text = text;
       comment.edited_at = newEditedAt;
+      broadcastLiveEvent('comment_edit', { comment_id: commentId, text: text, edited_at: newEditedAt });
       clearComposerMode(true);
       saveCache();
       if (state.activeModalPostId) renderPostModal(state.activeModalPostId);
@@ -6649,6 +7431,7 @@
       const backupComment = state.comments[targetIndex];
       state.comments.splice(targetIndex, 1);
       state.notifications = state.notifications.filter(n => !(n.comment && n.comment.comment_id === commentId));
+      broadcastLiveEvent('comment_delete', { comment_id: commentId, post_id: backupComment.post_id });
       saveCache();
       closeModal('delete-comment-modal');
       renderCurrentView();
@@ -6695,6 +7478,7 @@
       comment.dislikes = prevDislikes.filter(id => id !== uid);
       if (nextVote === 'like') comment.likes.push(uid);
       else if (nextVote === 'dislike') comment.dislikes.push(uid);
+      broadcastLiveEvent('comment_vote', { comment_id: commentId, likes: [...comment.likes], dislikes: [...comment.dislikes] });
 
       const scrollEl = document.getElementById('modal-post-scroll');
       const prevScrollTop = scrollEl ? scrollEl.scrollTop : 0;
@@ -6800,19 +7584,33 @@
 
       const backup = [...state.follows];
       const backupFeedIds = [...state.feedPostIds];
+      const followId = makeUid('f');
+      const createdAt = new Date().toISOString();
+      const newFollowObj = {
+        follow_id: followId,
+        follower_id: meId,
+        following_id: targetUid,
+        created_at: createdAt
+      };
       if (nextFollowing) {
-        state.follows.push({
-          follow_id: 'temp_f_' + Date.now(),
-          follower_id: meId,
-          following_id: targetUid,
-          created_at: new Date().toISOString()
-        });
+        state.follows.push(newFollowObj);
       } else {
         state.follows = state.follows.filter(f => !(f.follower_id === meId && f.following_id === targetUid));
         state.feedPostIds = state.feedPostIds.filter(pid => {
           const p = getPostById(pid);
           return !p || p.user_id !== targetUid;
         });
+      }
+
+      broadcastLiveEvent('follow_change', {
+        following: nextFollowing,
+        follow: nextFollowing ? newFollowObj : null,
+        follower_id: meId,
+        following_id: targetUid
+      });
+      if (isSavedAccountId(targetUid)) {
+        if (nextFollowing) bumpBackgroundAccountNotif(targetUid, `follow_${meId}_${targetUid}`);
+        else unbumpBackgroundAccountNotif(targetUid, `follow_${meId}_${targetUid}`);
       }
 
       saveCache();
@@ -6826,6 +7624,8 @@
       try {
         const res = await apiPost({
           action: 'toggleFollow',
+          follow_id: followId,
+          created_at: createdAt,
           follower_id: meId,
           following_id: targetUid,
           follow: nextFollowing
@@ -6978,10 +7778,31 @@
         btnEl.textContent = '...';
       }
 
+      const msgId = makeUid('m');
+      const createdAt = new Date().toISOString();
+      const wireSharedMsg = {
+        message_id: msgId,
+        chat_id: meId < targetUid ? `${meId}__${targetUid}` : `${targetUid}__${meId}`,
+        sender_id: meId,
+        receiver_id: targetUid,
+        text: noteText,
+        media_url: postId,
+        media_type: 'post',
+        created_at: createdAt,
+        read_at: '',
+        edited_at: '',
+        reply_to_id: '',
+        liked_by: []
+      };
+      broadcastLiveEvent('msg_new', { message: wireSharedMsg, shared_post: getPostById(postId) });
+      if (isSavedAccountId(targetUid)) bumpBackgroundAccountChat(targetUid, msgId);
+
       state.pendingMutations++;
       try {
         const res = await apiPost({
           action: 'sendMessage',
+          message_id: msgId,
+          created_at: createdAt,
           sender_id: meId,
           receiver_id: targetUid,
           text: noteText,
@@ -7641,6 +8462,13 @@
 
       msg.text = text;
       msg.edited_at = newEditedAt;
+      broadcastLiveEvent('msg_edit', {
+        message_id: messageId,
+        sender_id: msg.sender_id,
+        receiver_id: msg.receiver_id,
+        text: text,
+        edited_at: newEditedAt
+      });
       cancelEditChatMessage(false);
 
       const msgList = document.getElementById('chat-messages-list');
@@ -7686,6 +8514,12 @@
       }
 
       state.messages.splice(idx, 1);
+      broadcastLiveEvent('msg_delete', {
+        message_id: messageId,
+        sender_id: target.sender_id,
+        receiver_id: target.receiver_id,
+        read_at: target.read_at || ''
+      });
       closeModal('delete-message-modal');
       closeModal('chat-msg-actions-modal');
 
@@ -8047,7 +8881,7 @@
 
           const editedHtml = m.edited_at ? ' · изм.' : '';
           const statusHtml = isMe
-            ? (String(m.message_id).startsWith('temp_') ? ' · отправка...' : (m.read_at ? ' · просмотрено' : ''))
+            ? ((m._sending || String(m.message_id).startsWith('temp_')) ? ' · отправка...' : (m.read_at ? ' · просмотрено' : ''))
             : '';
           const isEditingThis = state.editingMessageId === m.message_id;
 
@@ -8074,7 +8908,7 @@
                 <div class="${bubbleClasses}" data-message-id="${escapeHtml(m.message_id)}" data-is-me="${isMe ? '1' : '0'}">${replyQuoteHtml}${mediaHtml}${textHtml}</div>
                 ${likeBadgeHtml}
               </div>
-              <div class="chat-msg-meta">${formatRelativeTime(m.created_at)}${editedHtml}${statusHtml}</div>
+              <div class="chat-msg-meta" data-meta-msg-id="${escapeHtml(m.message_id)}">${formatRelativeTime(m.created_at)}${editedHtml}${statusHtml}</div>
             </div>
           `;
         }).join('');
@@ -8168,7 +9002,7 @@
       }
     }
 
-    async function markChatRead(peerId) {
+    async function markChatRead(peerId, forceDb = false) {
       if (!state.currentUser || !peerId) return;
       const meId = state.currentUser.user_id;
       const nowIso = new Date().toISOString();
@@ -8184,9 +9018,23 @@
       if (changed) {
         state.unreadChatCount = state.messages.filter(m => m.receiver_id === meId && !m.read_at).length;
         state.unreadChatCounts[meId] = state.unreadChatCount;
-        updateChatBadges();
-        if (state.activeRoute === 'chats') renderChatsView(state.chatForceScrollBottom);
+        updateAllAccountBadges();
+        if (state.activeRoute === 'chats') {
+          const msgList = document.getElementById('chat-messages-list');
+          const prevTop = msgList ? msgList.scrollTop : 0;
+          renderChatsView(state.chatForceScrollBottom);
+          if (!state.chatForceScrollBottom && !state.chatPendingUnreadMsgId && msgList) {
+            msgList.scrollTop = prevTop;
+          }
+        }
+      }
 
+      if (changed || forceDb) {
+        broadcastLiveEvent('chat_read', {
+          reader_id: meId,
+          peer_id: peerId,
+          read_at: nowIso
+        });
         try {
           await apiPost({
             action: 'markChatRead',
@@ -8224,7 +9072,7 @@
       if (input) input.value = '';
 
       renderCurrentView();
-      markChatRead(peerId);
+      markChatRead(peerId, state.chatsLoadedForUid !== meId || !!firstUnread);
       loadChatsData(false);
       if (firstUnread) {
         scrollChatToFirstUnread(firstUnread.message_id, true);
@@ -8340,16 +9188,18 @@
     }
 
     async function handleSendChatMessage() {
-      if (!state.currentUser || !state.activeChatPeerId || state.isSendingChat) return;
+      if (!state.currentUser || !state.activeChatPeerId) return;
       const input = document.getElementById('chat-message-input');
       const text = (input ? input.value : '').trim();
       const media = state.chatPendingMedia;
       if (!text && !media) return;
+      if (media && state.isSendingChat) return;
 
       const meId = state.currentUser.user_id;
       const peerId = state.activeChatPeerId;
       const replyToId = state.replyingToMessageId || '';
       const isVoice = !!(media && media.mediaType === 'voice');
+      const hasMediaUpload = Boolean(media);
 
       if (input) input.value = '';
       state.chatPendingMedia = null;
@@ -8358,14 +9208,16 @@
       state.chatStickyBottom = true;
       cancelReplyChatMessage(false);
       stopVoicePreviewPlayback();
-      state.isSendingChat = true;
+      if (hasMediaUpload) state.isSendingChat = true;
       renderChatMediaPreview();
       autoResizeChatInput();
 
-      const tempId = 'temp_m_' + Date.now();
+      const msgId = makeUid('m');
+      const createdAt = new Date().toISOString();
+      const chatId = meId < peerId ? `${meId}__${peerId}` : `${peerId}__${meId}`;
       const optimistic = {
-        message_id: tempId,
-        chat_id: meId < peerId ? `${meId}__${peerId}` : `${peerId}__${meId}`,
+        message_id: msgId,
+        chat_id: chatId,
         sender_id: meId,
         receiver_id: peerId,
         text: text,
@@ -8375,19 +9227,43 @@
         voice_duration: isVoice ? (media.duration || 0) : 0,
         voice_peaks: isVoice ? (media.peaks || []) : [],
         reply_to_id: replyToId,
-        created_at: new Date().toISOString(),
+        created_at: createdAt,
         read_at: '',
-        liked_by: []
+        edited_at: '',
+        liked_by: [],
+        _sending: true
       };
 
       state.messages.push(optimistic);
       state.chatsLoadedForUid = meId;
       renderChatsView(true);
 
+      // Для текстовых сообщений мгновенно отправляем Broadcast параллельно с записью в БД (~50 мс до собеседника!)
+      if (!hasMediaUpload) {
+        const wireMsg = {
+          message_id: msgId,
+          chat_id: chatId,
+          sender_id: meId,
+          receiver_id: peerId,
+          text: text,
+          media_url: '',
+          media_type: '',
+          reply_to_id: replyToId,
+          created_at: createdAt,
+          read_at: '',
+          edited_at: '',
+          liked_by: []
+        };
+        broadcastLiveEvent('msg_new', { message: wireMsg });
+        if (isSavedAccountId(peerId)) bumpBackgroundAccountChat(peerId, msgId);
+      }
+
       state.pendingMutations++;
       try {
         const res = await apiPost({
           action: 'sendMessage',
+          message_id: msgId,
+          created_at: createdAt,
           sender_id: meId,
           receiver_id: peerId,
           text: text,
@@ -8398,22 +9274,38 @@
           voice_peaks: isVoice && Array.isArray(media.peaks) ? media.peaks.join('') : '',
           reply_to_id: replyToId
         });
-        const idx = state.messages.findIndex(m => m.message_id === tempId);
+        const idx = state.messages.findIndex(m => m.message_id === msgId);
         if (idx !== -1 && res.message) {
+          const prevReadAt = state.messages[idx].read_at || '';
+          const prevLikedBy = Array.isArray(state.messages[idx].liked_by) ? state.messages[idx].liked_by : [];
           if (isVoice && media.localBlobUrl) {
             res.message.local_blob_url = media.localBlobUrl;
             const vMeta = parseVoiceMeta(res.message.media_url, res.message.message_id);
             if (vMeta.fileId) voiceBlobCache.set(vMeta.fileId, media.localBlobUrl);
           }
-          state.messages[idx] = res.message;
+          state.messages[idx] = {
+            ...res.message,
+            read_at: res.message.read_at || prevReadAt,
+            liked_by: res.message.liked_by && res.message.liked_by.length ? res.message.liked_by : prevLikedBy,
+            _sending: false
+          };
         }
-        renderChatsView(true);
+        if (hasMediaUpload && res.message) {
+          broadcastLiveEvent('msg_new', { message: res.message });
+          if (isSavedAccountId(peerId)) bumpBackgroundAccountChat(peerId, msgId);
+          renderChatsView(true);
+        } else if (!patchChatMessageMetaInPlace(msgId)) {
+          renderChatsView(false);
+        }
       } catch (err) {
-        state.messages = state.messages.filter(m => m.message_id !== tempId);
+        state.messages = state.messages.filter(m => m.message_id !== msgId);
+        if (!hasMediaUpload) {
+          broadcastLiveEvent('msg_delete', { message_id: msgId, sender_id: meId, receiver_id: peerId, read_at: '' });
+        }
         renderChatsView(false);
         showToast(err.message);
       } finally {
-        state.isSendingChat = false;
+        if (hasMediaUpload) state.isSendingChat = false;
         state.pendingMutations = Math.max(0, state.pendingMutations - 1);
         autoResizeChatInput();
       }
@@ -8432,6 +9324,12 @@
 
       if (nextLiked) msg.liked_by.push(uid);
       else msg.liked_by = msg.liked_by.filter(id => id !== uid);
+      broadcastLiveEvent('msg_like', {
+        message_id: messageId,
+        sender_id: msg.sender_id,
+        receiver_id: msg.receiver_id,
+        liked_by: [...msg.liked_by]
+      });
 
       const msgList = document.getElementById('chat-messages-list');
       const prevScrollTop = msgList ? msgList.scrollTop : 0;
@@ -8692,13 +9590,47 @@
 
       setInterval(() => {
         if (state.currentUser && !state.isAddingAccount && !document.hidden) syncFeedTop(false);
-      }, 45000);
+      }, 30000);
 
       setInterval(() => {
         if (state.currentUser && !state.isAddingAccount && !document.hidden && state.activeRoute === 'chats' && state.pendingMutations === 0) {
           loadChatsData(true);
         }
-      }, 60000);
+      }, 45000);
+
+      const handleAppResume = () => {
+        if (!state.currentUser || state.isAddingAccount || document.hidden) return;
+        if (!realtimeChannelSubscribed) {
+          setupRealtimeChats();
+        }
+        if (state.activeRoute === 'chats' && state.activeChatPeerId) {
+          markChatRead(state.activeChatPeerId, true);
+        }
+        if (state.activeRoute === 'notifications') {
+          markNotificationsAsRead();
+        }
+        const awayMs = lastHiddenAt ? (Date.now() - lastHiddenAt) : 99999;
+        if (awayMs > 5000) {
+          syncFeedTop(false);
+          if (state.activeRoute === 'chats') loadChatsData(true);
+        }
+      };
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          lastHiddenAt = Date.now();
+        } else {
+          handleAppResume();
+        }
+      });
+      window.addEventListener('focus', handleAppResume);
+      window.addEventListener('online', () => {
+        if (state.currentUser && !state.isAddingAccount) {
+          setupRealtimeChats();
+          syncFeedTop(false);
+          if (state.activeRoute === 'chats') loadChatsData(true);
+        }
+      });
 
       // Закрытие модалок
       document.querySelectorAll('[data-close-modal]').forEach(btn => {
@@ -8778,6 +9710,7 @@
             if (typeof state.userPostCounts[myUid] === 'number') {
               state.userPostCounts[myUid]++;
             }
+            broadcastLiveEvent('post_new', { post: res.post });
             saveCache();
           }
           closeModal('create-modal');
