@@ -3288,8 +3288,17 @@
       return Array.from(map.values());
     }
 
+    function getImageVariantUrl(url, sizeParam = 's0') {
+      const raw = String(url || '').trim();
+      if (!raw) return '';
+      if (/^https:\/\/lh3\.googleusercontent\.com\/d\/[a-zA-Z0-9_-]+$/.test(raw)) {
+        return `${raw}=${sizeParam}`;
+      }
+      return raw;
+    }
+
     function getAvatarSrc(user) {
-      return user && user.avatar_url ? user.avatar_url : DEFAULT_AVATAR;
+      return user && user.avatar_url ? getImageVariantUrl(user.avatar_url, 'w480') : DEFAULT_AVATAR;
     }
 
     function getPostById(postId) {
@@ -3323,7 +3332,7 @@
       state.comments = Array.from(map.values());
     }
 
-    function compressImageFile(file, maxWidth, quality = 0.75) {
+    function compressImageFile(file, maxDim = 2048, quality = 0.92, maxPassthroughBytes = 3.5 * 1024 * 1024) {
       return new Promise((resolve, reject) => {
         if (!file || !file.type.startsWith('image/')) {
           reject(new Error('Выберите файл изображения'));
@@ -3331,24 +3340,64 @@
         }
         const reader = new FileReader();
         reader.onload = ev => {
+          const origDataUrl = ev.target.result;
           const img = new Image();
           img.onload = () => {
             let w = img.width, h = img.height;
-            if (w > maxWidth) {
-              h = Math.round((h * maxWidth) / w);
-              w = maxWidth;
+            const maxSide = Math.max(w, h);
+            const webSafeTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+            const needsResize = maxSide > maxDim;
+
+            // Если файл уже в пределах лимита по разрешению и размеру — отправляем оригинал без потери качества
+            if (!needsResize && webSafeTypes.includes(file.type) && file.size <= maxPassthroughBytes) {
+              resolve(origDataUrl);
+              return;
             }
+
+            if (needsResize) {
+              const scale = maxDim / maxSide;
+              w = Math.max(1, Math.round(w * scale));
+              h = Math.max(1, Math.round(h * scale));
+            }
+
             const canvas = document.createElement('canvas');
             canvas.width = w;
             canvas.height = h;
             const ctx = canvas.getContext('2d');
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, w, h);
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
             ctx.drawImage(img, 0, 0, w, h);
-            resolve(canvas.toDataURL('image/jpeg', quality));
+
+            let outUrl = '';
+            try {
+              const webpUrl = canvas.toDataURL('image/webp', quality);
+              if (webpUrl && webpUrl.startsWith('data:image/webp')) {
+                outUrl = webpUrl;
+              }
+            } catch (e) {}
+
+            if (!outUrl) {
+              const jpgCanvas = document.createElement('canvas');
+              jpgCanvas.width = w;
+              jpgCanvas.height = h;
+              const jctx = jpgCanvas.getContext('2d');
+              jctx.fillStyle = '#ffffff';
+              jctx.fillRect(0, 0, w, h);
+              jctx.imageSmoothingEnabled = true;
+              jctx.imageSmoothingQuality = 'high';
+              jctx.drawImage(img, 0, 0, w, h);
+              outUrl = jpgCanvas.toDataURL('image/jpeg', quality);
+            }
+
+            if (!needsResize && webSafeTypes.includes(file.type) && origDataUrl.length < outUrl.length && file.size <= 6 * 1024 * 1024) {
+              resolve(origDataUrl);
+              return;
+            }
+
+            resolve(outUrl);
           };
           img.onerror = () => reject(new Error('Не удалось обработать изображение'));
-          img.src = ev.target.result;
+          img.src = origDataUrl;
         };
         reader.onerror = () => reject(new Error('Ошибка чтения файла'));
         reader.readAsDataURL(file);
@@ -4091,19 +4140,26 @@
         return { status: 'ok', user: normalizeUserRow(found) };
       }
 
-      // 3. СОЗДАНИЕ ПУБЛИКАЦИИ (ФОТО -> GOOGLE ДИСК, ПОСТ -> SUPABASE)
+      // 3. СОЗДАНИЕ ПУБЛИКАЦИИ (ФОТО -> GOOGLE ДИСК ПО ОДНОМУ БЕЗ ПОТЕРИ КАЧЕСТВА, ПОСТ -> SUPABASE)
       if (action === 'createPost') {
         const userId = String(payload.user_id || '').trim();
         const caption = String(payload.caption || '').trim();
         const imagesBase64 = Array.isArray(payload.imagesBase64) ? payload.imagesBase64.filter(Boolean).slice(0, 10) : [];
+        const onProgress = typeof payload.onProgress === 'function' ? payload.onProgress : null;
         if (!userId || !imagesBase64.length) throw new Error('Выберите хотя бы одно изображение');
 
-        const uploadRes = await apiUploadMedia({
-          action: 'uploadPostImages',
-          user_id: userId,
-          imagesBase64: imagesBase64
-        });
-        const imageUrls = Array.isArray(uploadRes.image_urls) ? uploadRes.image_urls : [];
+        const imageUrls = [];
+        for (let i = 0; i < imagesBase64.length; i++) {
+          if (onProgress) onProgress(i + 1, imagesBase64.length);
+          const uploadRes = await apiUploadMedia({
+            action: 'uploadPostImages',
+            user_id: userId,
+            imagesBase64: [imagesBase64[i]]
+          });
+          const batchUrls = Array.isArray(uploadRes.image_urls) ? uploadRes.image_urls : [];
+          if (!batchUrls.length) throw new Error('Не удалось сохранить изображение на Google Диск');
+          imageUrls.push(batchUrls[0]);
+        }
         if (!imageUrls.length) throw new Error('Не удалось сохранить изображения на Google Диск');
 
         const newPost = {
@@ -5019,7 +5075,7 @@
 
       const slidesHtml = images.map(url => `
         <div class="carousel-slide">
-          <img src="${escapeHtml(url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />
+          <img src="${escapeHtml(getImageVariantUrl(url, 's0'))}" alt="" loading="lazy" referrerpolicy="no-referrer" />
         </div>
       `).join('');
 
@@ -5243,7 +5299,7 @@
               ${snippetHtml}
               <div class="notif-time">${formatRelativeTime(createdAt)}</div>
             </div>
-            ${item.post_thumb ? `<img class="notif-thumb" src="${escapeHtml(item.post_thumb)}" alt="" referrerpolicy="no-referrer" />` : ''}
+            ${item.post_thumb ? `<img class="notif-thumb" src="${escapeHtml(getImageVariantUrl(item.post_thumb, 'w240'))}" alt="" referrerpolicy="no-referrer" />` : ''}
           </div>
         `;
       }).join('');
@@ -5416,7 +5472,7 @@
 
         return `
           <div class="grid-tile is-img-loading shimmer js-open-post-modal" data-post-id="${escapeHtml(post.post_id)}">
-            <img src="${escapeHtml(imgs[0] || '')}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.parentElement.classList.remove('is-img-loading','shimmer')" onerror="this.parentElement.classList.remove('is-img-loading','shimmer')" />
+            <img src="${escapeHtml(getImageVariantUrl(imgs[0] || '', 'w720'))}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.parentElement.classList.remove('is-img-loading','shimmer')" onerror="this.parentElement.classList.remove('is-img-loading','shimmer')" />
             ${imgs.length > 1 ? `<span class="grid-multi-badge">${SVG.multi}</span>` : ''}
             <div class="grid-overlay">
               <span class="grid-stat">
@@ -6432,7 +6488,7 @@
       const author = getUserById(post.user_id);
       const imgs = getPostImages(post);
       document.getElementById('share-post-preview').innerHTML = `
-        <img class="share-preview-img" src="${escapeHtml(imgs[0] || '')}" alt="" referrerpolicy="no-referrer" />
+        <img class="share-preview-img" src="${escapeHtml(getImageVariantUrl(imgs[0] || '', 'w240'))}" alt="" referrerpolicy="no-referrer" />
         <div class="share-preview-info">
           <div class="share-preview-author">@${escapeHtml(author.login)}</div>
           <div class="share-preview-caption">${escapeHtml(post.caption || 'Публикация в LifeGramm')}</div>
@@ -6906,7 +6962,7 @@
                       <span class="chat-shared-post-author">${escapeHtml(spAuthor.login)}</span>
                     </div>
                     <div class="chat-shared-post-media">
-                      <img src="${escapeHtml(spImgs[0] || '')}" alt="" loading="lazy" referrerpolicy="no-referrer" />
+                      <img src="${escapeHtml(getImageVariantUrl(spImgs[0] || '', 'w640'))}" alt="" loading="lazy" referrerpolicy="no-referrer" />
                       ${spImgs.length > 1 ? `<span class="grid-multi-badge">${SVG.multi}</span>` : ''}
                     </div>
                     ${sharedPost.caption ? `<div class="chat-shared-post-caption"><strong>${escapeHtml(spAuthor.login)}</strong> ${escapeHtml(sharedPost.caption)}</div>` : ''}
@@ -6916,7 +6972,7 @@
                 mediaHtml = `<div class="chat-shared-post-unavailable js-open-shared-post" data-post-id="${escapeHtml(m.media_url)}">Публикация недоступна</div>`;
               }
             } else if (m.media_type === 'image') {
-              mediaHtml = `<img class="chat-media-img js-open-lightbox" src="${escapeHtml(m.media_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />`;
+              mediaHtml = `<img class="chat-media-img js-open-lightbox" src="${escapeHtml(getImageVariantUrl(m.media_url, 'w1200'))}" data-full-src="${escapeHtml(getImageVariantUrl(m.media_url, 's0'))}" alt="" loading="lazy" referrerpolicy="no-referrer" />`;
             } else if (m.media_type === 'video') {
               mediaHtml = `<iframe class="chat-media-frame" src="${escapeHtml(m.media_url)}" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
             } else if (m.media_type === 'audio') {
@@ -7086,7 +7142,7 @@
       try {
         let base64 = '';
         if (isImage && !isGif) {
-          base64 = await compressImageFile(file, 1000, 0.78);
+          base64 = await compressImageFile(file, 2048, 0.92, 3.5 * 1024 * 1024);
         } else {
           base64 = await new Promise((resolve, reject) => {
             const reader = new FileReader();
@@ -7479,7 +7535,7 @@
         const selected = files.slice(0, freeSlots);
         try {
           for (const f of selected) {
-            const compressed = await compressImageFile(f, 800, 0.72);
+            const compressed = await compressImageFile(f, 2048, 0.92, 3.5 * 1024 * 1024);
             state.newPostImages.push(compressed);
           }
           renderCreatePhotoGrid();
@@ -7505,7 +7561,12 @@
             action: 'createPost',
             user_id: state.currentUser.user_id,
             imagesBase64: state.newPostImages,
-            caption: caption
+            caption: caption,
+            onProgress: (cur, total) => {
+              btn.innerHTML = total > 1
+                ? `<span class="spinner"></span><span>Загрузка фото ${cur} из ${total}...</span>`
+                : '<span class="spinner"></span><span>Загрузка фото...</span>';
+            }
           });
           if (res.post) {
             mergePosts([res.post]);
@@ -7627,7 +7688,7 @@
         const file = e.target.files[0];
         if (!file) return;
         try {
-          const b64 = await compressImageFile(file, 300, 0.75);
+          const b64 = await compressImageFile(file, 640, 0.90, 800 * 1024);
           state.newAvatarBase64 = b64;
           document.getElementById('edit-avatar-preview').src = b64;
         } catch (err) { showToast(err.message); }
@@ -7900,7 +7961,7 @@
               lightboxTimer = null;
               return;
             }
-            const imgSrc = lightboxImg.src;
+            const imgSrc = lightboxImg.dataset.fullSrc || lightboxImg.src;
             lightboxTimer = setTimeout(() => {
               lightboxTimer = null;
               document.getElementById('media-lightbox-img').src = imgSrc;
@@ -7908,7 +7969,7 @@
             }, 240);
             return;
           }
-          document.getElementById('media-lightbox-img').src = lightboxImg.src;
+          document.getElementById('media-lightbox-img').src = lightboxImg.dataset.fullSrc || lightboxImg.src;
           document.getElementById('media-lightbox-modal').classList.remove('hidden');
           return;
         }
