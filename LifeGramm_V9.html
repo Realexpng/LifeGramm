@@ -816,6 +816,39 @@
       gap: 12px;
       padding: 4px 16px 12px;
     }
+    .profile-feed-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 4px 12px;
+      margin-bottom: 6px;
+      background: var(--bg-body);
+    }
+    .profile-feed-heading {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      cursor: pointer;
+    }
+    .profile-feed-heading:hover { opacity: 0.78; }
+    .profile-feed-login {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .profile-feed-sub {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.2;
+    }
     .profile-back-icon {
       width: 34px;
       height: 34px;
@@ -2668,6 +2701,14 @@
       .chats-shell.chat-open .chat-pane { display: flex; }
       .chats-shell.chat-open .chat-mobile-back { display: inline-flex; }
       .main-content.is-chats-mobile { padding: 54px 0 50px; }
+      .main-content.is-profile-feed-mobile { padding: 54px 0 68px; }
+      .profile-feed-topbar {
+        top: 54px;
+        background: var(--bg-surface);
+        border-bottom: 1px solid var(--border-light);
+        padding: 8px 14px;
+        margin-bottom: 10px;
+      }
       .chat-msg-row { max-width: 84%; }
       .chat-shared-post { width: 214px; }
       .share-search-input, .share-note-input { font-size: 16px; height: 42px; }
@@ -3014,6 +3055,20 @@
         </div>
 
         <div id="profile-grid" class="profile-grid"></div>
+      </section>
+
+      <!-- PROFILE POSTS FEED -->
+      <section id="profile-feed-view" class="feed-column hidden">
+        <div class="profile-feed-topbar">
+          <button type="button" id="profile-feed-back-btn" class="profile-back-icon" aria-label="Назад к профилю">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          </button>
+          <div class="profile-feed-heading js-profile-feed-go-profile">
+            <div id="profile-feed-login" class="profile-feed-login"></div>
+            <div class="profile-feed-sub">Публикации</div>
+          </div>
+        </div>
+        <div id="profile-feed-list"></div>
       </section>
     </main>
 
@@ -3465,6 +3520,9 @@
       liveChatSeenKeys: new Set(),
       activeRoute: 'feed',
       viewingProfileId: null,
+      profileFeedUserId: null,
+      profileFeedTargetPostId: null,
+      profileSavedScrollY: 0,
       previousRoute: 'feed',
       activeModalPostId: null,
       editingPostId: null,
@@ -3835,7 +3893,7 @@
       const target = state.savedAccounts.find(u => u.user_id === userId);
       if (!target) return;
 
-      const wasViewingOwnProfile = state.activeRoute === 'profile' &&
+      const wasViewingOwnProfile = (state.activeRoute === 'profile' || state.activeRoute === 'profile-feed') &&
         state.currentUser &&
         state.viewingProfileId === state.currentUser.user_id;
 
@@ -3867,7 +3925,10 @@
       loadCache();
 
       if (wasViewingOwnProfile) {
+        state.activeRoute = 'profile';
         state.viewingProfileId = target.user_id;
+        state.profileFeedUserId = null;
+        state.profileFeedTargetPostId = null;
         loadProfileData(target.user_id);
       }
       if (state.activeRoute === 'notifications') {
@@ -5409,8 +5470,9 @@
           if (liked) post.liked_by.push(actorId);
         }
         const totalLikes = (Number(post.base_likes) || 50) + (post.liked_by ? post.liked_by.length : 0);
-        const card = document.querySelector(`.post-card[data-post-id="${postId}"] .post-likes`);
-        if (card) card.textContent = `Нравится: ${formatNumber(totalLikes)}`;
+        document.querySelectorAll(`.post-card[data-post-id="${postId}"] .post-likes`).forEach(el => {
+          el.textContent = `Нравится: ${formatNumber(totalLikes)}`;
+        });
         if (state.activeRoute === 'profile' && state.viewingProfileId === post.user_id) {
           renderProfile(state.viewingProfileId);
         }
@@ -5460,6 +5522,8 @@
       }
       if (state.activeRoute === 'profile' && state.viewingProfileId === post.user_id) {
         renderProfile(post.user_id);
+      } else if (state.activeRoute === 'profile-feed' && state.profileFeedUserId === post.user_id) {
+        renderProfileFeed();
       }
 
       // Проверяем @упоминания в подписи нового поста для всех сохранённых аккаунтов
@@ -5998,6 +6062,8 @@
         state.loadingProfileIds.delete(targetUid);
         if (state.activeRoute === 'profile' && state.viewingProfileId === targetUid) {
           renderProfile(targetUid);
+        } else if (state.activeRoute === 'profile-feed' && state.profileFeedUserId === targetUid) {
+          renderProfileFeed();
         }
       }
     }
@@ -6022,16 +6088,118 @@
       }
     }
 
+    let profileFeedPinCleanup = null;
+
+    function cancelProfileFeedPin() {
+      if (typeof profileFeedPinCleanup === 'function') {
+        profileFeedPinCleanup();
+        profileFeedPinCleanup = null;
+      }
+    }
+
     function openProfileView(targetUid, recordPrevious = true) {
       if (!targetUid) return;
       if (!document.getElementById('post-modal').classList.contains('hidden')) closeModal('post-modal');
       if (!document.getElementById('follow-list-modal').classList.contains('hidden')) closeModal('follow-list-modal');
+      if (state.activeRoute === 'profile-feed' && targetUid === state.profileFeedUserId) {
+        closeProfileFeed();
+        return;
+      }
+      cancelProfileFeedPin();
       if (recordPrevious) state.previousRoute = state.activeRoute;
       state.activeRoute = 'profile';
       state.viewingProfileId = targetUid;
       loadProfileData(targetUid);
       renderCurrentView();
       scrollPageToTop(true);
+    }
+
+    function openProfileFeed(targetUid, postId) {
+      const uid = targetUid || state.viewingProfileId || (state.currentUser && state.currentUser.user_id);
+      if (!uid) return;
+      cancelProfileFeedPin();
+      state.profileSavedScrollY = window.scrollY;
+      state.viewingProfileId = uid;
+      state.profileFeedUserId = uid;
+      state.profileFeedTargetPostId = postId || null;
+      state.activeRoute = 'profile-feed';
+      loadProfileData(uid);
+      renderCurrentView();
+    }
+
+    function closeProfileFeed() {
+      cancelProfileFeedPin();
+      const uid = state.profileFeedUserId || state.viewingProfileId || (state.currentUser && state.currentUser.user_id);
+      state.profileFeedTargetPostId = null;
+      state.activeRoute = 'profile';
+      state.viewingProfileId = uid;
+      renderCurrentView();
+      const restoreY = Math.max(getMinRootScrollY(), state.profileSavedScrollY || 0);
+      window.scrollTo({ top: restoreY, behavior: 'auto' });
+      requestAnimationFrame(() => window.scrollTo({ top: restoreY, behavior: 'auto' }));
+    }
+
+    function scrollToProfileFeedPost(postId) {
+      cancelProfileFeedPin();
+      if (!postId) {
+        scrollPageToTop(false);
+        return;
+      }
+      const listEl = document.getElementById('profile-feed-list');
+      if (!listEl) return;
+      const targetCard = listEl.querySelector(`.post-card[data-post-id="${postId}"]`);
+      if (!targetCard) return;
+
+      const getTopOffset = () => {
+        const isMobile = window.innerWidth <= 767;
+        const headerH = isMobile ? 54 : 0;
+        const bar = document.querySelector('#profile-feed-view .profile-feed-topbar');
+        const barH = bar ? bar.offsetHeight : 0;
+        return headerH + barH + (isMobile ? 4 : 8);
+      };
+
+      const alignToTarget = () => {
+        if (state.activeRoute !== 'profile-feed') return;
+        const rect = targetCard.getBoundingClientRect();
+        const nextY = Math.max(getMinRootScrollY(), Math.round(window.scrollY + rect.top - getTopOffset()));
+        window.scrollTo({ top: nextY, behavior: 'auto' });
+      };
+
+      alignToTarget();
+      requestAnimationFrame(alignToTarget);
+
+      // Если картинки в постах выше догружаются в первую секунду, удерживаем выбранный пост на месте,
+      // но мгновенно отпускаем при первом же касании/скролле пользователя
+      let active = true;
+      const cards = Array.from(listEl.querySelectorAll('.post-card'));
+      const targetIdx = cards.indexOf(targetCard);
+      const imgsAbove = [];
+      for (let i = 0; i < targetIdx; i++) {
+        cards[i].querySelectorAll('img').forEach(img => {
+          if (!img.complete) imgsAbove.push(img);
+        });
+      }
+
+      const onImgLoad = () => {
+        if (active) alignToTarget();
+      };
+      const release = () => {
+        if (!active) return;
+        active = false;
+        clearTimeout(timer);
+        window.removeEventListener('touchstart', release);
+        window.removeEventListener('wheel', release);
+        window.removeEventListener('mousedown', release);
+        imgsAbove.forEach(img => img.removeEventListener('load', onImgLoad));
+        if (profileFeedPinCleanup === release) profileFeedPinCleanup = null;
+      };
+
+      imgsAbove.forEach(img => img.addEventListener('load', onImgLoad, { once: true }));
+      window.addEventListener('touchstart', release, { passive: true, once: true });
+      window.addEventListener('wheel', release, { passive: true, once: true });
+      window.addEventListener('mousedown', release, { passive: true, once: true });
+      const timer = setTimeout(release, 1400);
+      profileFeedPinCleanup = release;
     }
 
     // ==================== PAGINATED FEED SYNC ====================
@@ -6161,7 +6329,7 @@
         const feedList = document.getElementById('feed-list');
         if (uniqueNext.length) {
           uniqueNext.forEach(p => state.feedPostIds.push(p.post_id));
-          feedList.insertAdjacentHTML('beforeend', uniqueNext.map(buildFeedCardHtml).join(''));
+          feedList.insertAdjacentHTML('beforeend', uniqueNext.map(p => buildFeedCardHtml(p, 'feed')).join(''));
         }
 
         state.feedTotal = Number(res.total_posts) || state.feedPostIds.length;
@@ -6222,16 +6390,17 @@
     }
 
     // ==================== CAROUSEL BUILDER ====================
-    function buildCarouselHtml(post, scope) {
+    function buildCarouselHtml(post, scope, eagerLoad = false) {
       const images = getPostImages(post);
       const key = `${scope}_${post.post_id}`;
       const idx = Math.min(state.carouselIndex[key] || 0, Math.max(0, images.length - 1));
       state.carouselIndex[key] = idx;
       const total = images.length;
+      const loadAttr = eagerLoad ? 'eager' : 'lazy';
 
       const slidesHtml = images.map(url => `
         <div class="carousel-slide">
-          <img src="${escapeHtml(getImageVariantUrl(url, 's0'))}" alt="" loading="lazy" referrerpolicy="no-referrer" />
+          <img src="${escapeHtml(getImageVariantUrl(url, 's0'))}" alt="" loading="${loadAttr}" referrerpolicy="no-referrer" />
         </div>
       `).join('');
 
@@ -6287,7 +6456,7 @@
       `;
     }
 
-    function buildFeedCardHtml(post) {
+    function buildFeedCardHtml(post, carouselScope = 'feed', eagerLoad = false) {
       const author = getUserById(post.user_id);
       const isOwner = state.currentUser && post.user_id === state.currentUser.user_id;
       const likedBy = Array.isArray(post.liked_by) ? post.liked_by : [];
@@ -6309,7 +6478,7 @@
           </div>
 
           <div class="post-media js-double-tap-media" data-post-id="${escapeHtml(post.post_id)}">
-            ${buildCarouselHtml(post, 'feed')}
+            ${buildCarouselHtml(post, carouselScope, eagerLoad)}
             <svg class="double-tap-heart" viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.3c-.44 0-.86-.16-1.2-.44C7.05 16.65 3.15 13.2 3.15 8.85 3.15 5.95 5.42 3.8 8.22 3.8c1.66 0 3.14.82 3.78 2.08.64-1.26 2.12-2.08 3.78-2.08 2.8 0 5.07 2.15 5.07 5.05 0 4.35-3.9 7.8-7.65 11.01-.34.28-.76.44-1.2.44Z"/></svg>
           </div>
 
@@ -6396,7 +6565,7 @@
         return;
       }
 
-      feedList.innerHTML = feedPosts.map(buildFeedCardHtml).join('');
+      feedList.innerHTML = feedPosts.map(p => buildFeedCardHtml(p, 'feed')).join('');
       renderFeedFooter();
     }
 
@@ -6627,7 +6796,7 @@
         const cCount = state.comments.filter(c => c.post_id === post.post_id).length;
 
         return `
-          <div class="grid-tile is-img-loading shimmer js-open-post-modal" data-post-id="${escapeHtml(post.post_id)}">
+          <div class="grid-tile is-img-loading shimmer js-open-profile-feed" data-post-id="${escapeHtml(post.post_id)}" data-user-id="${escapeHtml(uid)}">
             <img src="${escapeHtml(getImageVariantUrl(imgs[0] || '', 'w720'))}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.parentElement.classList.remove('is-img-loading','shimmer')" onerror="this.parentElement.classList.remove('is-img-loading','shimmer')" />
             ${imgs.length > 1 ? `<span class="grid-multi-badge">${SVG.multi}</span>` : ''}
             <div class="grid-overlay">
@@ -6678,12 +6847,52 @@
       });
     }
 
+    function renderProfileFeed() {
+      const uid = state.profileFeedUserId || state.viewingProfileId || (state.currentUser && state.currentUser.user_id);
+      if (!uid) return;
+      const isOwn = state.currentUser && uid === state.currentUser.user_id;
+      const user = isOwn ? state.currentUser : getUserById(uid);
+
+      const loginEl = document.getElementById('profile-feed-login');
+      if (loginEl) loginEl.textContent = user.login || '';
+
+      const listEl = document.getElementById('profile-feed-list');
+      if (!listEl) return;
+
+      const userPosts = state.posts
+        .filter(p => p.user_id === uid)
+        .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+      if (!userPosts.length) {
+        listEl.innerHTML = `<div class="empty-state"><h3>Публикаций пока нет</h3><p>У этого пользователя пока нет публикаций.</p></div>`;
+        state.profileFeedTargetPostId = null;
+        return;
+      }
+
+      const targetId = state.profileFeedTargetPostId;
+      const targetIdx = targetId ? userPosts.findIndex(p => p.post_id === targetId) : -1;
+      const prevScrollY = window.scrollY;
+
+      listEl.innerHTML = userPosts.map((p, idx) => {
+        const shouldEager = targetIdx !== -1 && Math.abs(idx - targetIdx) <= 1;
+        return buildFeedCardHtml(p, 'pfeed', shouldEager);
+      }).join('');
+
+      if (targetId) {
+        state.profileFeedTargetPostId = null;
+        scrollToProfileFeedPost(targetId);
+      } else if (prevScrollY > 0) {
+        window.scrollTo({ top: prevScrollY, behavior: 'auto' });
+      }
+    }
+
     function renderCurrentView() {
       const feedV = document.getElementById('feed-view');
       const searchV = document.getElementById('search-view');
       const notifV = document.getElementById('notifications-view');
       const chatsV = document.getElementById('chats-view');
       const profV = document.getElementById('profile-view');
+      const profFeedV = document.getElementById('profile-feed-view');
       const mainEl = document.querySelector('.main-content');
 
       document.querySelectorAll('.sidebar [data-nav]').forEach(el => {
@@ -6693,7 +6902,7 @@
           (nav === 'search' && state.activeRoute === 'search') ||
           (nav === 'notifications' && state.activeRoute === 'notifications') ||
           (nav === 'chats' && state.activeRoute === 'chats') ||
-          (nav === 'profile' && state.activeRoute === 'profile' && state.viewingProfileId === state.currentUser.user_id);
+          (nav === 'profile' && (state.activeRoute === 'profile' || state.activeRoute === 'profile-feed') && state.viewingProfileId === state.currentUser.user_id);
         el.classList.toggle('active', active);
       });
 
@@ -6702,12 +6911,17 @@
       notifV.classList.toggle('hidden', state.activeRoute !== 'notifications');
       chatsV.classList.toggle('hidden', state.activeRoute !== 'chats');
       profV.classList.toggle('hidden', state.activeRoute !== 'profile');
-      if (mainEl) mainEl.classList.toggle('is-chats-mobile', state.activeRoute === 'chats');
+      if (profFeedV) profFeedV.classList.toggle('hidden', state.activeRoute !== 'profile-feed');
+      if (mainEl) {
+        mainEl.classList.toggle('is-chats-mobile', state.activeRoute === 'chats');
+        mainEl.classList.toggle('is-profile-feed-mobile', state.activeRoute === 'profile-feed');
+      }
 
       if (state.activeRoute === 'feed') renderFeed();
       else if (state.activeRoute === 'search') renderSearchView();
       else if (state.activeRoute === 'notifications') renderNotifications();
       else if (state.activeRoute === 'chats') renderChatsView();
+      else if (state.activeRoute === 'profile-feed') renderProfileFeed();
       else renderProfile(state.viewingProfileId);
 
       updateChatBodyScrollLock();
@@ -9581,9 +9795,13 @@
         if (state.activeRoute === 'profile') {
           state.viewingProfileId = state.currentUser.user_id;
           loadProfileData(state.currentUser.user_id);
+        } else if (state.activeRoute === 'profile-feed' && state.profileFeedUserId) {
+          state.viewingProfileId = state.profileFeedUserId;
         }
         renderCurrentView();
       });
+
+      document.getElementById('profile-feed-back-btn').addEventListener('click', closeProfileFeed);
 
       document.getElementById('desktop-refresh-btn').addEventListener('click', () => syncFeedTop(true));
       document.getElementById('mobile-refresh-btn').addEventListener('click', () => syncFeedTop(true));
@@ -9785,6 +10003,13 @@
           saveCache();
           closeModal('delete-post-modal');
           if (state.activeModalPostId === postId) closeModal('post-modal');
+          if (state.activeRoute === 'profile-feed' && state.profileFeedUserId) {
+            const remaining = state.posts.some(p => p.user_id === state.profileFeedUserId);
+            if (!remaining) {
+              state.activeRoute = 'profile';
+              state.viewingProfileId = state.profileFeedUserId;
+            }
+          }
           renderCurrentView();
           showToast('Публикация удалена');
         } catch (err) {
@@ -10196,6 +10421,18 @@
         const profBtn = e.target.closest('.js-open-profile');
         if (profBtn && profBtn.dataset.userId) {
           openProfileView(profBtn.dataset.userId, true);
+          return;
+        }
+
+        const goProfFromFeed = e.target.closest('.js-profile-feed-go-profile');
+        if (goProfFromFeed) {
+          closeProfileFeed();
+          return;
+        }
+
+        const openProfFeedTrigger = e.target.closest('.js-open-profile-feed');
+        if (openProfFeedTrigger) {
+          openProfileFeed(openProfFeedTrigger.dataset.userId || state.viewingProfileId, openProfFeedTrigger.dataset.postId);
           return;
         }
 
@@ -10699,7 +10936,7 @@
                 loadNotificationsData();
               } else if (state.activeRoute === 'search') {
                 loadUsersForSearch(false);
-              } else if (state.activeRoute === 'profile' && state.viewingProfileId) {
+              } else if ((state.activeRoute === 'profile' || state.activeRoute === 'profile-feed') && state.viewingProfileId) {
                 loadProfileData(state.viewingProfileId, true);
               }
             }
