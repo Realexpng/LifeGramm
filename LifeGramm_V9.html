@@ -5939,6 +5939,10 @@
         const uid = state.currentUser.user_id;
         const renderCommentItem = (c, isNestedReply) => {
           const cUser = getUserById(c.user_id);
+          const likes = Array.isArray(c.likes) ? c.likes : [];
+          const dislikes = Array.isArray(c.dislikes) ? c.dislikes : [];
+          const myLike = likes.includes(uid);
+          const myDislike = dislikes.includes(uid);
           const hasReplyMention = !!c.reply_to_login;
           const isCommentOwner = c.user_id === uid;
           const canDeleteComment = isPostOwner || isCommentOwner;
@@ -5962,6 +5966,12 @@
                   <span>${formatRelativeTime(c.created_at)}</span>
                   ${editedHtml}
                   <button type="button" class="comment-meta-btn js-reply-comment" data-comment-id="${escapeHtml(c.comment_id)}" data-login="${escapeHtml(cUser.login)}">Ответить</button>
+                  <button type="button" class="comment-meta-btn js-vote-comment ${myLike ? 'active-like' : ''}" data-comment-id="${escapeHtml(c.comment_id)}" data-vote="like" aria-label="Нравится">
+                    ${SVG.thumbUp}<span>${likes.length || ''}</span>
+                  </button>
+                  <button type="button" class="comment-meta-btn js-vote-comment ${myDislike ? 'active-dislike' : ''}" data-comment-id="${escapeHtml(c.comment_id)}" data-vote="dislike" aria-label="Не нравится">
+                    ${SVG.thumbDown}<span>${dislikes.length || ''}</span>
+                  </button>
                   ${isCommentOwner ? `
                     <button type="button" class="comment-meta-btn comment-meta-btn--edit js-edit-comment-open" data-comment-id="${escapeHtml(c.comment_id)}" aria-label="Редактировать комментарий">
                       ${SVG.edit}<span>Изменить</span>
@@ -6227,8 +6237,13 @@
       if (nextVote === 'like') comment.likes.push(uid);
       else if (nextVote === 'dislike') comment.dislikes.push(uid);
 
+      const scrollEl = document.getElementById('modal-post-scroll');
+      const prevScrollTop = scrollEl ? scrollEl.scrollTop : 0;
       saveCache();
-      if (state.activeModalPostId) renderPostModal(state.activeModalPostId);
+      if (state.activeModalPostId) {
+        renderPostModal(state.activeModalPostId);
+        if (scrollEl) scrollEl.scrollTop = prevScrollTop;
+      }
 
       state.pendingMutations++;
       try {
@@ -6244,8 +6259,12 @@
       } catch (err) {
         comment.likes = prevLikes;
         comment.dislikes = prevDislikes;
+        const errScrollTop = scrollEl ? scrollEl.scrollTop : 0;
         saveCache();
-        if (state.activeModalPostId) renderPostModal(state.activeModalPostId);
+        if (state.activeModalPostId) {
+          renderPostModal(state.activeModalPostId);
+          if (scrollEl) scrollEl.scrollTop = errScrollTop;
+        }
         showToast(err.message);
       } finally {
         state.pendingMutations = Math.max(0, state.pendingMutations - 1);
