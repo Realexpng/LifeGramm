@@ -29,6 +29,12 @@
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
+    html.chat-no-ptr,
+    body.chat-no-ptr {
+      overscroll-behavior: none !important;
+      overscroll-behavior-y: none !important;
+    }
+
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       background: var(--bg-body);
@@ -1621,6 +1627,8 @@
     .chats-thread-list {
       flex: 1;
       overflow-y: auto;
+      overscroll-behavior: none;
+      overscroll-behavior-y: none;
     }
     .chat-thread-row {
       display: flex;
@@ -1763,13 +1771,38 @@
       flex: 1;
       min-height: 0;
       overflow-y: auto;
-      overscroll-behavior: contain;
+      overscroll-behavior: none;
+      overscroll-behavior-y: none;
       scroll-padding-bottom: 20px;
       padding: 16px 16px 20px;
       display: flex;
       flex-direction: column;
       gap: 8px;
       background: #fafafa;
+    }
+    .chat-unread-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 6px 0 4px;
+      width: 100%;
+      user-select: none;
+    }
+    .chat-unread-divider::before,
+    .chat-unread-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: rgba(0, 149, 246, 0.25);
+    }
+    .chat-unread-divider span {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--accent);
+      background: rgba(0, 149, 246, 0.1);
+      padding: 3px 11px;
+      border-radius: 999px;
+      white-space: nowrap;
     }
     .chat-msg-row {
       display: flex;
@@ -2625,6 +2658,7 @@
         height: 100dvh;
         z-index: 80;
         overscroll-behavior: none;
+        overscroll-behavior-y: none;
         background: var(--bg-surface);
       }
       .chats-shell.chat-open .chats-sidebar { display: none; }
@@ -3405,6 +3439,9 @@
       chatSendMode: 'send',
       chatForceScrollBottom: false,
       chatStickyBottom: true,
+      chatUnreadDividerMsgId: null,
+      chatPendingUnreadMsgId: null,
+      chatAwaitingUnreadCheck: false,
       searchQuery: '',
       isFetchingUsers: false,
       followModalTargetUid: null,
@@ -3774,6 +3811,9 @@
       state.chatsLoadedForUid = null;
       state.activeChatPeerId = null;
       state.chatPendingMedia = null;
+      state.chatUnreadDividerMsgId = null;
+      state.chatPendingUnreadMsgId = null;
+      state.chatAwaitingUnreadCheck = false;
       cancelEditChatMessage(false);
       cancelReplyChatMessage(false);
       stopVoicePlayback();
@@ -3848,6 +3888,9 @@
         state.chatsLoadedForUid = null;
         state.activeChatPeerId = null;
         state.chatPendingMedia = null;
+        state.chatUnreadDividerMsgId = null;
+        state.chatPendingUnreadMsgId = null;
+        state.chatAwaitingUnreadCheck = false;
         cancelEditChatMessage(false);
         cancelReplyChatMessage(false);
         stopVoicePlayback();
@@ -4978,8 +5021,9 @@
             }
             const msgList = document.getElementById('chat-messages-list');
             const prevTop = msgList ? msgList.scrollTop : 0;
-            renderChatsView(isNewIncoming);
-            if (!isNewIncoming && msgList) msgList.scrollTop = prevTop;
+            const shouldJumpBottom = isNewIncoming && state.chatStickyBottom && !state.chatPendingUnreadMsgId;
+            renderChatsView(shouldJumpBottom);
+            if (!shouldJumpBottom && !state.chatPendingUnreadMsgId && msgList) msgList.scrollTop = prevTop;
           } else if (state.activeRoute === 'chats') {
             renderChatsView(false);
           }
@@ -7652,6 +7696,7 @@
       if (!msgList) return;
       const jump = () => {
         if (!state.activeChatPeerId || state.activeRoute !== 'chats') return;
+        if (state.chatPendingUnreadMsgId) return;
         msgList.scrollTop = msgList.scrollHeight;
         state.chatStickyBottom = true;
       };
@@ -7667,10 +7712,46 @@
       }
     }
 
+    function scrollChatToFirstUnread(messageId, includeTimers = false) {
+      const msgList = document.getElementById('chat-messages-list');
+      if (!msgList || !messageId) return;
+      const align = () => {
+        if (!state.activeChatPeerId || state.activeRoute !== 'chats') return;
+        if (state.chatPendingUnreadMsgId !== messageId) return;
+        const targetEl = msgList.querySelector('.js-chat-unread-divider') ||
+          msgList.querySelector(`.js-chat-bubble[data-message-id="${messageId}"]`);
+        if (!targetEl) return;
+        const listRect = msgList.getBoundingClientRect();
+        const targetRect = targetEl.getBoundingClientRect();
+        const nextTop = msgList.scrollTop + (targetRect.top - listRect.top) - 14;
+        msgList.scrollTop = Math.max(0, nextTop);
+        if (isChatNearBottom(msgList, 40)) {
+          state.chatStickyBottom = true;
+          state.chatPendingUnreadMsgId = null;
+        } else {
+          state.chatStickyBottom = false;
+        }
+      };
+      align();
+      requestAnimationFrame(() => {
+        align();
+        requestAnimationFrame(align);
+      });
+      if (includeTimers) {
+        setTimeout(align, 80);
+        setTimeout(align, 220);
+        setTimeout(align, 420);
+      }
+    }
+
     function updateChatBodyScrollLock() {
+      const inChats = state.activeRoute === 'chats';
+      document.documentElement.classList.toggle('chat-no-ptr', inChats);
+      document.body.classList.toggle('chat-no-ptr', inChats);
+
       const postModal = document.getElementById('post-modal');
       if (postModal && !postModal.classList.contains('hidden')) return;
-      const isMobileChatOpen = window.innerWidth <= 767 && state.activeRoute === 'chats' && !!state.activeChatPeerId;
+      const isMobileChatOpen = window.innerWidth <= 767 && inChats && !!state.activeChatPeerId;
       document.body.style.overflow = isMobileChatOpen ? 'hidden' : '';
     }
 
@@ -7681,7 +7762,8 @@
       const isMobile = window.innerWidth <= 767;
       const msgList = document.getElementById('chat-messages-list');
       const chatInput = document.getElementById('chat-message-input');
-      const shouldKeepBottom = Boolean(
+      const hasUnreadAnchor = Boolean(state.chatPendingUnreadMsgId && !forceBottom);
+      const shouldKeepBottom = !hasUnreadAnchor && Boolean(
         forceBottom ||
         state.chatForceScrollBottom ||
         state.chatStickyBottom ||
@@ -7692,7 +7774,9 @@
       if (!isMobile || !shell.classList.contains('chat-open')) {
         shell.style.top = '';
         shell.style.height = '';
-        if (shouldKeepBottom && state.activeChatPeerId) {
+        if (hasUnreadAnchor && state.activeChatPeerId) {
+          scrollChatToFirstUnread(state.chatPendingUnreadMsgId, false);
+        } else if (shouldKeepBottom && state.activeChatPeerId) {
           scrollChatToBottom(false);
         }
         return;
@@ -7707,7 +7791,9 @@
         shell.style.height = `${window.innerHeight}px`;
       }
 
-      if (shouldKeepBottom) {
+      if (hasUnreadAnchor) {
+        scrollChatToFirstUnread(state.chatPendingUnreadMsgId, false);
+      } else if (shouldKeepBottom) {
         scrollChatToBottom(false);
       }
     }
@@ -7824,7 +7910,8 @@
 
       const msgList = document.getElementById('chat-messages-list');
       const wasNearBottom = isChatNearBottom(msgList, 90);
-      const shouldScrollBottom = Boolean(scrollToBottom || state.chatForceScrollBottom || wasNearBottom);
+      const hasUnreadAnchor = Boolean(state.chatPendingUnreadMsgId && !scrollToBottom);
+      const shouldScrollBottom = !hasUnreadAnchor && Boolean(scrollToBottom || state.chatForceScrollBottom || wasNearBottom);
 
       if (!convMsgs.length) {
         msgList.innerHTML = `<div class="empty-state" style="margin:auto;"><h3>Начните диалог с @${escapeHtml(peer.login)}</h3><p>Отправьте сообщение или медиафайл — после этого чат сохранится в списке.</p></div>`;
@@ -7944,7 +8031,12 @@
             isEditingThis ? 'is-editing' : ''
           ].filter(Boolean).join(' ');
 
+          const unreadDividerHtml = (state.chatUnreadDividerMsgId && m.message_id === state.chatUnreadDividerMsgId)
+            ? `<div class="chat-unread-divider js-chat-unread-divider"><span>Непрочитанные сообщения</span></div>`
+            : '';
+
           return `
+            ${unreadDividerHtml}
             <div class="chat-msg-row ${isMe ? 'chat-msg-row--me' : 'chat-msg-row--peer'}">
               <div class="chat-bubble-wrap">
                 <div class="${bubbleClasses}" data-message-id="${escapeHtml(m.message_id)}" data-is-me="${isMe ? '1' : '0'}">${replyQuoteHtml}${mediaHtml}${textHtml}</div>
@@ -7959,14 +8051,18 @@
       renderChatMediaPreview();
       syncChatsMobileViewport(shouldScrollBottom);
 
-      if (shouldScrollBottom) {
+      if (hasUnreadAnchor) {
+        scrollChatToFirstUnread(state.chatPendingUnreadMsgId, true);
+      } else if (shouldScrollBottom) {
         scrollChatToBottom(Boolean(scrollToBottom || state.chatForceScrollBottom));
       }
 
       msgList.querySelectorAll('img').forEach(img => {
         if (!img.complete) {
           img.addEventListener('load', () => {
-            if (state.chatStickyBottom || state.chatForceScrollBottom) {
+            if (state.chatPendingUnreadMsgId) {
+              scrollChatToFirstUnread(state.chatPendingUnreadMsgId, false);
+            } else if (state.chatStickyBottom || state.chatForceScrollBottom) {
               scrollChatToBottom(false);
             }
           }, { once: true });
@@ -7996,22 +8092,38 @@
             ? res.unread_chat_count
             : state.messages.filter(m => m.receiver_id === uid && !m.read_at).length;
 
-          // Если чат с собеседником сейчас открыт и пришли новые сообщения — отмечаем прочитанными
+          // Если чат с собеседником сейчас открыт — сначала фиксируем первое непрочитанное, потом отмечаем прочитанными
           if (state.activeRoute === 'chats' && state.activeChatPeerId && !document.hidden) {
-            const hasUnreadFromActive = state.messages.some(
-              m => m.sender_id === state.activeChatPeerId && m.receiver_id === uid && !m.read_at
-            );
-            if (hasUnreadFromActive) {
+            const unreadFromActive = state.messages
+              .filter(m => m.sender_id === state.activeChatPeerId && m.receiver_id === uid && !m.read_at)
+              .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+
+            if (state.chatAwaitingUnreadCheck) {
+              if (unreadFromActive.length) {
+                state.chatUnreadDividerMsgId = unreadFromActive[0].message_id;
+                state.chatPendingUnreadMsgId = unreadFromActive[0].message_id;
+                state.chatForceScrollBottom = false;
+                state.chatStickyBottom = false;
+              }
+              state.chatAwaitingUnreadCheck = false;
+            }
+
+            if (unreadFromActive.length) {
               markChatRead(state.activeChatPeerId);
             }
           }
 
           if (state.activeRoute === 'chats') {
-            const mustScroll = state.chatForceScrollBottom || state.messages.length > prevCount;
-            renderChatsView(mustScroll);
-            if (state.chatForceScrollBottom) {
-              state.chatForceScrollBottom = false;
-              scrollChatToBottom(true);
+            if (state.chatPendingUnreadMsgId) {
+              renderChatsView(false);
+              scrollChatToFirstUnread(state.chatPendingUnreadMsgId, true);
+            } else {
+              const mustScroll = state.chatForceScrollBottom || (state.messages.length > prevCount && state.chatStickyBottom);
+              renderChatsView(mustScroll);
+              if (state.chatForceScrollBottom) {
+                state.chatForceScrollBottom = false;
+                scrollChatToBottom(true);
+              }
             }
           }
           updateChatBadges();
@@ -8058,11 +8170,20 @@
       if (!state.currentUser || !peerId || peerId === state.currentUser.user_id) return;
       closeModal('post-modal');
       closeModal('follow-list-modal');
+      const meId = state.currentUser.user_id;
+      const unreadIncoming = state.messages
+        .filter(m => m.sender_id === peerId && m.receiver_id === meId && !m.read_at)
+        .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+      const firstUnread = unreadIncoming[0] || null;
+
       state.activeRoute = 'chats';
       state.activeChatPeerId = peerId;
       state.chatPendingMedia = null;
-      state.chatForceScrollBottom = true;
-      state.chatStickyBottom = true;
+      state.chatUnreadDividerMsgId = firstUnread ? firstUnread.message_id : null;
+      state.chatPendingUnreadMsgId = firstUnread ? firstUnread.message_id : null;
+      state.chatAwaitingUnreadCheck = !firstUnread;
+      state.chatForceScrollBottom = !firstUnread;
+      state.chatStickyBottom = !firstUnread;
       cancelEditChatMessage(false);
       cancelReplyChatMessage(false);
       stopVoicePlayback();
@@ -8073,7 +8194,11 @@
       renderCurrentView();
       markChatRead(peerId);
       loadChatsData(false);
-      scrollChatToBottom(true);
+      if (firstUnread) {
+        scrollChatToFirstUnread(firstUnread.message_id, true);
+      } else {
+        scrollChatToBottom(true);
+      }
       if (window.innerWidth > 767 && input) {
         input.focus();
       } else {
@@ -8196,6 +8321,9 @@
 
       if (input) input.value = '';
       state.chatPendingMedia = null;
+      state.chatUnreadDividerMsgId = null;
+      state.chatPendingUnreadMsgId = null;
+      state.chatStickyBottom = true;
       cancelReplyChatMessage(false);
       stopVoicePreviewPlayback();
       state.isSendingChat = true;
@@ -9358,11 +9486,15 @@
       document.getElementById('chat-mobile-back-btn').addEventListener('click', () => {
         state.activeChatPeerId = null;
         state.chatPendingMedia = null;
+        state.chatUnreadDividerMsgId = null;
+        state.chatPendingUnreadMsgId = null;
+        state.chatAwaitingUnreadCheck = false;
         cancelEditChatMessage(false);
         cancelReplyChatMessage(false);
         stopVoicePlayback();
         setChatSendMode('send', false);
         renderChatsView(false);
+        updateChatBodyScrollLock();
       });
       document.getElementById('chat-header-peer').addEventListener('click', () => {
         const uid = document.getElementById('chat-header-peer').dataset.userId;
@@ -9457,14 +9589,61 @@
         document.getElementById('chat-message-form').requestSubmit();
       });
 
+      // Блокировка нативной чёрной плашки pull-to-refresh («Обновление...») внутри чатов
+      const chatsViewEl = document.getElementById('chats-view');
+      if (chatsViewEl) {
+        let ptrStartY = 0;
+        let ptrStartX = 0;
+        let ptrScrollEl = null;
+
+        chatsViewEl.addEventListener('touchstart', e => {
+          if (e.touches.length !== 1) return;
+          ptrStartY = e.touches[0].clientY;
+          ptrStartX = e.touches[0].clientX;
+          ptrScrollEl = e.target.closest('#chat-messages-list, #chats-thread-list, #chat-message-input');
+        }, { passive: true });
+
+        chatsViewEl.addEventListener('touchmove', e => {
+          if (e.touches.length !== 1) return;
+          if (e.target.closest('#chat-send-btn')) return;
+          const curY = e.touches[0].clientY;
+          const curX = e.touches[0].clientX;
+          const dy = curY - ptrStartY;
+          const dx = curX - ptrStartX;
+          if (Math.abs(dy) <= Math.abs(dx)) return;
+
+          if (!ptrScrollEl) {
+            e.preventDefault();
+            return;
+          }
+          if (dy > 0 && ptrScrollEl.scrollTop <= 0) {
+            e.preventDefault();
+            return;
+          }
+          if (dy > 0 && ptrScrollEl.scrollHeight <= ptrScrollEl.clientHeight) {
+            e.preventDefault();
+          }
+        }, { passive: false });
+      }
+
       const chatMessagesEl = document.getElementById('chat-messages-list');
       const chatInput = document.getElementById('chat-message-input');
 
       if (chatMessagesEl) {
+        const releaseUnreadAnchorOnUserScroll = () => {
+          if (state.chatPendingUnreadMsgId) state.chatPendingUnreadMsgId = null;
+        };
+        chatMessagesEl.addEventListener('touchstart', releaseUnreadAnchorOnUserScroll, { passive: true });
+        chatMessagesEl.addEventListener('wheel', releaseUnreadAnchorOnUserScroll, { passive: true });
+
         chatMessagesEl.addEventListener('scroll', () => {
           const nearBottom = isChatNearBottom(chatMessagesEl, 80);
           state.chatStickyBottom = nearBottom;
-          if (!nearBottom) state.chatForceScrollBottom = false;
+          if (nearBottom) {
+            state.chatPendingUnreadMsgId = null;
+          } else {
+            state.chatForceScrollBottom = false;
+          }
         }, { passive: true });
 
         if (typeof ResizeObserver !== 'undefined') {
@@ -9472,7 +9651,9 @@
           const chatResizeObs = new ResizeObserver(() => {
             const newHeight = chatMessagesEl.clientHeight;
             if (newHeight > 0 && state.activeRoute === 'chats' && state.activeChatPeerId) {
-              if (state.chatForceScrollBottom || state.chatStickyBottom || document.activeElement === chatInput) {
+              if (state.chatPendingUnreadMsgId && document.activeElement !== chatInput) {
+                scrollChatToFirstUnread(state.chatPendingUnreadMsgId, false);
+              } else if (state.chatForceScrollBottom || state.chatStickyBottom || document.activeElement === chatInput) {
                 chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
               } else if (prevChatListHeight > 0 && newHeight < prevChatListHeight) {
                 chatMessagesEl.scrollTop += (prevChatListHeight - newHeight);
@@ -9510,6 +9691,7 @@
         }
       });
       chatInput.addEventListener('focus', () => {
+        state.chatPendingUnreadMsgId = null;
         state.chatStickyBottom = true;
         syncChatsMobileViewport(true);
         scrollChatToBottom(true);
