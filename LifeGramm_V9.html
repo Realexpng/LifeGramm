@@ -1795,6 +1795,268 @@
       word-break: break-word;
       cursor: pointer;
       user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      transition: transform 0.14s ease, box-shadow 0.15s ease;
+    }
+    .chat-bubble.is-pressing {
+      transform: scale(0.96);
+    }
+    .chat-bubble.is-editing {
+      box-shadow: 0 0 0 2.5px rgba(0, 149, 246, 0.55);
+    }
+    .chat-bubble--post {
+      padding: 5px;
+      max-width: 268px;
+    }
+    .chat-bubble--post .chat-bubble-text {
+      padding: 7px 8px 3px;
+    }
+    .chat-shared-post {
+      width: 244px;
+      max-width: 100%;
+      background: var(--bg-surface);
+      color: var(--text-main);
+      border-radius: 13px;
+      overflow: hidden;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      cursor: pointer;
+      text-align: left;
+      display: block;
+    }
+    .chat-shared-post-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--bg-surface);
+    }
+    .chat-shared-post-avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .chat-shared-post-author {
+      font-weight: 600;
+      font-size: 12.5px;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .chat-shared-post-media {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 244px;
+      background: #efefef;
+      overflow: hidden;
+    }
+    .chat-shared-post-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .chat-shared-post-caption {
+      padding: 8px 10px;
+      font-size: 12.5px;
+      line-height: 1.35;
+      color: var(--text-main);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+    }
+    .chat-shared-post-unavailable {
+      padding: 16px 12px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      text-align: center;
+      background: #f5f5f5;
+      border-radius: 11px;
+    }
+
+    /* SHARE POST MODAL */
+    .share-preview {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 10px 16px;
+      background: var(--bg-body);
+      border-bottom: 1px solid var(--border-light);
+    }
+    .share-preview-img {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+      background: #efefef;
+    }
+    .share-preview-info { flex: 1; min-width: 0; }
+    .share-preview-author { font-weight: 600; font-size: 13.5px; line-height: 1.2; }
+    .share-preview-caption {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+    .share-controls {
+      padding: 12px 16px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      border-bottom: 1px solid var(--border-light);
+    }
+    .share-search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .share-search-wrap .search-bar-icon { left: 12px; }
+    .share-search-input {
+      width: 100%;
+      height: 38px;
+      padding: 0 36px 0 36px;
+      background: var(--bg-body);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 13.5px;
+      color: var(--text-main);
+      outline: none;
+    }
+    .share-search-input:focus { border-color: var(--accent); background: var(--bg-surface); }
+    .share-note-input {
+      width: 100%;
+      height: 36px;
+      padding: 0 12px;
+      background: var(--bg-body);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 13px;
+      color: var(--text-main);
+      outline: none;
+    }
+    .share-note-input:focus { border-color: #a8a8a8; background: var(--bg-surface); }
+    .share-section-label {
+      padding: 8px 16px 4px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .share-users-list {
+      display: flex;
+      flex-direction: column;
+      max-height: 44vh;
+      overflow-y: auto;
+    }
+    .share-user-row {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 10px 16px;
+    }
+    .share-user-row + .share-user-row { border-top: 1px solid var(--border-light); }
+    .share-user-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .share-user-info { flex: 1; min-width: 0; }
+    .share-user-login {
+      font-weight: 600;
+      font-size: 13.5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .share-following-pill {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: #efefef;
+      padding: 1px 6px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+    .share-user-name {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .btn-send-share {
+      padding: 6px 14px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      font-size: 12.5px;
+      border-radius: 8px;
+      flex-shrink: 0;
+      transition: background 0.15s, opacity 0.15s;
+    }
+    .btn-send-share:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-send-share.sent {
+      background: #efefef;
+      color: var(--text-muted);
+      cursor: default;
+    }
+
+    /* CHAT MESSAGE ACTIONS SHEET */
+    .msg-actions-card {
+      background: var(--bg-surface);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 340px;
+      overflow: hidden;
+      box-shadow: var(--shadow-modal);
+    }
+    .msg-actions-preview {
+      padding: 13px 16px;
+      background: var(--bg-body);
+      border-bottom: 1px solid var(--border-light);
+      font-size: 12.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .msg-action-btn {
+      width: 100%;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--text-main);
+      text-align: left;
+      transition: background 0.14s;
+    }
+    .msg-action-btn:hover { background: #f5f5f5; }
+    .msg-action-btn + .msg-action-btn { border-top: 1px solid var(--border-light); }
+    .msg-action-btn--danger { color: var(--danger); }
+    .msg-action-btn--cancel {
+      justify-content: center;
+      color: var(--text-muted);
+      font-weight: 500;
     }
     .chat-bubble-heart-pop {
       position: absolute;
@@ -2102,6 +2364,27 @@
       .chats-shell.chat-open .chat-mobile-back { display: inline-flex; }
       .main-content.is-chats-mobile { padding: 54px 0 50px; }
       .chat-msg-row { max-width: 84%; }
+      .chat-shared-post { width: 214px; }
+      .share-search-input, .share-note-input { font-size: 16px; height: 42px; }
+      #chat-msg-actions-modal {
+        align-items: flex-end;
+        padding: 0;
+      }
+      #chat-msg-actions-modal .msg-actions-card {
+        max-width: 100%;
+        border-radius: 18px 18px 0 0;
+        padding-bottom: max(8px, env(safe-area-inset-bottom));
+      }
+      #share-post-modal {
+        align-items: flex-end;
+        padding: 0;
+      }
+      #share-post-modal .modal-card {
+        max-width: 100%;
+        max-height: 85dvh;
+        border-radius: 18px 18px 0 0;
+        padding-bottom: max(8px, env(safe-area-inset-bottom));
+      }
       .toast-container { bottom: 64px; }
     }
   </style>
@@ -2324,6 +2607,11 @@
             </div>
 
             <div id="chat-messages-list" class="chat-messages"></div>
+
+            <div id="chat-edit-banner" class="reply-banner reply-banner--edit hidden">
+              <span>Редактирование сообщения</span>
+              <button type="button" id="chat-cancel-edit-btn" style="font-weight:700; font-size:17px; padding:0 4px;" aria-label="Отмена">&times;</button>
+            </div>
 
             <div id="chat-media-preview" class="chat-media-preview hidden"></div>
 
@@ -2628,14 +2916,16 @@
         <div id="modal-post-scroll" class="post-modal-scroll"></div>
 
         <div class="post-modal-footer">
-          <div class="post-actions" style="margin-bottom:6px;">
+          <div class="post-actions" style="margin-bottom:2px;">
             <button type="button" id="modal-like-btn" class="action-icon-btn" aria-label="Нравится"></button>
             <button type="button" id="modal-focus-comment-btn" class="action-icon-btn" aria-label="Комментировать">
               <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
               <span id="modal-comments-count" class="action-count">0</span>
             </button>
+            <button type="button" id="modal-share-btn" class="action-icon-btn" aria-label="Поделиться">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            </button>
           </div>
-          <div id="modal-post-likes" class="post-likes"></div>
         </div>
 
         <div id="modal-reply-banner" class="reply-banner hidden">
@@ -2678,6 +2968,66 @@
     </button>
     <div class="lightbox-card">
       <img id="media-lightbox-img" class="lightbox-img" src="" alt="" referrerpolicy="no-referrer" />
+    </div>
+  </div>
+
+  <!-- MODAL: SHARE POST TO DM -->
+  <div id="share-post-modal" class="modal-backdrop modal-backdrop--top hidden">
+    <div class="modal-card" style="max-width:440px;">
+      <div class="modal-header">
+        <span>Поделиться публикацией</span>
+        <button type="button" class="modal-close" data-close-modal="share-post-modal">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="share-post-preview" class="share-preview"></div>
+      <div class="share-controls">
+        <div class="share-search-wrap">
+          <span class="search-bar-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7.5"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </span>
+          <input type="text" id="share-search-input" class="share-search-input" placeholder="Поиск по нику или имени..." autocomplete="off" />
+          <button type="button" id="share-search-clear" class="search-clear-btn hidden" aria-label="Очистить">&times;</button>
+        </div>
+        <input type="text" id="share-note-input" class="share-note-input" maxlength="300" placeholder="Написать сообщение (необязательно)..." />
+      </div>
+      <div id="share-section-label" class="share-section-label"></div>
+      <div id="share-users-list" class="share-users-list"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: CHAT MESSAGE ACTIONS (HOLD / RIGHT-CLICK) -->
+  <div id="chat-msg-actions-modal" class="modal-backdrop modal-backdrop--top hidden">
+    <div class="msg-actions-card">
+      <div id="chat-msg-actions-preview" class="msg-actions-preview"></div>
+      <button type="button" id="chat-action-edit-btn" class="msg-action-btn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        <span>Редактировать</span>
+      </button>
+      <button type="button" id="chat-action-delete-btn" class="msg-action-btn msg-action-btn--danger">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+        <span>Удалить</span>
+      </button>
+      <button type="button" class="msg-action-btn msg-action-btn--cancel" data-close-modal="chat-msg-actions-modal">Отмена</button>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRM DELETE CHAT MESSAGE -->
+  <div id="delete-message-modal" class="modal-backdrop modal-backdrop--top hidden">
+    <div class="modal-card" style="max-width:350px;">
+      <div class="modal-header">
+        <span>Удалить сообщение?</span>
+        <button type="button" class="modal-close" data-close-modal="delete-message-modal">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p style="color:var(--text-muted); margin-bottom:16px;">Это сообщение будет удалено из переписки у обоих собеседников.</p>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button type="button" id="confirm-delete-message-btn" class="btn-danger">Удалить</button>
+          <button type="button" class="btn-secondary" style="width:100%; padding:9px;" data-close-modal="delete-message-modal">Отмена</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -2725,6 +3075,7 @@
       heartOutline: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>',
       heartFilled: '<svg width="24" height="24" viewBox="0 0 24 24" fill="#ed4956" stroke="#ed4956" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>',
       comment: '<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>',
+      share: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>',
       more: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
       thumbUp: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>',
       thumbDown: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg>',
@@ -2768,6 +3119,12 @@
       chatPendingMedia: null,
       isSendingChat: false,
       isFetchingChats: false,
+      sharePostId: null,
+      shareSearchQuery: '',
+      shareSentToIds: new Set(),
+      chatActionMessageId: null,
+      editingMessageId: null,
+      deletingMessageId: null,
       searchQuery: '',
       isFetchingUsers: false,
       followModalTargetUid: null,
@@ -3080,17 +3437,25 @@
         state.viewingProfileId === state.currentUser.user_id;
 
       state.currentUser = target;
+      state.feedPostIds = [];
+      state.feedTotal = 0;
+      state.feedHasMore = false;
       state.notifications = [];
       state.messages = [];
       state.chatsLoadedForUid = null;
       state.activeChatPeerId = null;
       state.chatPendingMedia = null;
+      cancelEditChatMessage(false);
       state.unreadChatCount = state.unreadChatCounts[target.user_id] || 0;
       persistAccounts();
       closeModal('accounts-modal');
       closeModal('settings-modal');
       closeModal('post-modal');
       closeModal('follow-list-modal');
+      closeModal('share-post-modal');
+      closeModal('chat-msg-actions-modal');
+      closeModal('delete-message-modal');
+      loadCache();
 
       if (wasViewingOwnProfile) {
         state.viewingProfileId = target.user_id;
@@ -3138,14 +3503,22 @@
         closeModal('accounts-modal');
         closeModal('settings-modal');
         closeModal('post-modal');
+        closeModal('share-post-modal');
+        closeModal('chat-msg-actions-modal');
+        closeModal('delete-message-modal');
         state.activeRoute = 'feed';
         state.viewingProfileId = state.currentUser.user_id;
+        state.feedPostIds = [];
+        state.feedTotal = 0;
+        state.feedHasMore = false;
         state.notifications = [];
         state.messages = [];
         state.chatsLoadedForUid = null;
         state.activeChatPeerId = null;
         state.chatPendingMedia = null;
+        cancelEditChatMessage(false);
         state.unreadChatCount = state.unreadChatCounts[state.currentUser.user_id] || 0;
+        loadCache();
         setupRealtimeChats();
         updateNavAccountUI();
         renderCurrentView();
@@ -3272,6 +3645,7 @@
         media_type: String(r.media_type || ''),
         created_at: String(r.created_at || ''),
         read_at: String(r.read_at || ''),
+        edited_at: String(r.edited_at || ''),
         liked_by: Array.isArray(r.liked_by) ? r.liked_by.map(String) : []
       };
     }
@@ -3497,32 +3871,70 @@
 
         const msgs = (data || []).map(normalizeMessageRow);
         const unread = msgs.filter(m => m.receiver_id === uid && !m.read_at).length;
+
+        const sharedPostIds = Array.from(new Set(
+          msgs
+            .filter(m => m.media_type === 'post' && m.media_url)
+            .map(m => m.media_url)
+        ));
+        let sharedPosts = [];
+        if (sharedPostIds.length) {
+          const spRes = await sb.from('posts').select('*').in('post_id', sharedPostIds);
+          if (!spRes.error && Array.isArray(spRes.data)) {
+            sharedPosts = spRes.data.map(normalizePostRow);
+          }
+        }
+
         return {
           status: 'ok',
           messages: msgs,
+          shared_posts: sharedPosts,
           unread_chat_count: unread
         };
       }
 
-      // mode === 'feed' (по умолчанию)
+      // mode === 'feed' (по умолчанию) — только публикации тех, на кого подписан пользователь (+ свои)
       const offset = Math.max(0, parseInt(params.offset, 10) || 0);
       const limit = Math.min(50, Math.max(1, parseInt(params.limit, 10) || 10));
       const uid = String(params.uid || '').trim();
       const uidsRaw = String(params.uids || '').trim();
 
-      const pageRes = await sb
-        .from('posts')
-        .select('*', { count: 'exact' })
-        .order('created_at', { ascending: false })
-        .range(offset, offset + limit - 1);
-      if (pageRes.error) throw new Error(pageRes.error.message);
-
-      const slicedPosts = (pageRes.data || []).map(normalizePostRow);
-      const totalPosts = typeof pageRes.count === 'number' ? pageRes.count : slicedPosts.length;
-      const hasMore = (offset + slicedPosts.length) < totalPosts;
-      const slicedIds = slicedPosts.map(p => p.post_id);
-
       if (offset > 0) {
+        let feedAuthorIds = uid ? [uid] : [];
+        if (uid) {
+          const fRes = await sb.from('follows').select('following_id').eq('follower_id', uid);
+          if (fRes.error) throw new Error(fRes.error.message);
+          (fRes.data || []).forEach(r => {
+            if (r && r.following_id) feedAuthorIds.push(String(r.following_id));
+          });
+        }
+        feedAuthorIds = Array.from(new Set(feedAuthorIds));
+
+        if (!feedAuthorIds.length) {
+          return {
+            status: 'ok',
+            posts: [],
+            comments: [],
+            offset: offset,
+            limit: limit,
+            total_posts: 0,
+            has_more: false
+          };
+        }
+
+        const pageRes = await sb
+          .from('posts')
+          .select('*', { count: 'exact' })
+          .in('user_id', feedAuthorIds)
+          .order('created_at', { ascending: false })
+          .range(offset, offset + limit - 1);
+        if (pageRes.error) throw new Error(pageRes.error.message);
+
+        const slicedPosts = (pageRes.data || []).map(normalizePostRow);
+        const totalPosts = typeof pageRes.count === 'number' ? pageRes.count : slicedPosts.length;
+        const hasMore = (offset + slicedPosts.length) < totalPosts;
+        const slicedIds = slicedPosts.map(p => p.post_id);
+
         let slicedComments = [];
         if (slicedIds.length) {
           const cRes = await sb.from('comments').select('*').in('post_id', slicedIds).order('created_at', { ascending: true });
@@ -3540,7 +3952,7 @@
         };
       }
 
-      // offset === 0: параллельно забираем лёгкие метаданные, подписки, счётчики и непрочитанные
+      // offset === 0: параллельно забираем пользователей, подписки, метаданные постов, комментарии и непрочитанные
       const uidList = Array.from(new Set([uid, ...uidsRaw.split(',').filter(Boolean)].filter(Boolean)));
       const [usersRes, followsRes, allPostsMetaRes, allCommentsRes, unreadMsgsRes] = await Promise.all([
         sb.from('users').select(USER_PUBLIC_COLS),
@@ -3562,6 +3974,30 @@
       const allFollows = (followsRes.data || []).map(normalizeFollowRow);
       const allPostsMeta = (allPostsMetaRes.data || []).map(normalizePostRow);
       const allComments = (allCommentsRes.data || []).map(normalizeCommentRow);
+
+      // Фильтр ленты: только подписки пользователя + его собственные публикации
+      const feedAuthorSet = new Set();
+      if (uid) feedAuthorSet.add(uid);
+      allFollows.forEach(f => {
+        if (f && f.follower_id === uid && f.following_id) feedAuthorSet.add(f.following_id);
+      });
+      const feedAuthorIds = Array.from(feedAuthorSet);
+
+      let slicedPosts = [];
+      let totalPosts = 0;
+      if (feedAuthorIds.length) {
+        const pageRes = await sb
+          .from('posts')
+          .select('*', { count: 'exact' })
+          .in('user_id', feedAuthorIds)
+          .order('created_at', { ascending: false })
+          .range(0, limit - 1);
+        if (pageRes.error) throw new Error(pageRes.error.message);
+        slicedPosts = (pageRes.data || []).map(normalizePostRow);
+        totalPosts = typeof pageRes.count === 'number' ? pageRes.count : slicedPosts.length;
+      }
+      const hasMore = slicedPosts.length < totalPosts;
+      const slicedIds = slicedPosts.map(p => p.post_id);
 
       const postCounts = {};
       const postMap = {};
@@ -3950,20 +4386,24 @@
         }
       }
 
-      // 14. ОТПРАВКА СООБЩЕНИЯ В ЧАТ (МЕДИА -> GOOGLE ДИСК, СООБЩЕНИЕ -> SUPABASE)
+      // 14. ОТПРАВКА СООБЩЕНИЯ В ЧАТ (МЕДИА -> GOOGLE ДИСК, ПОСТ/СООБЩЕНИЕ -> SUPABASE)
       if (action === 'sendMessage') {
         const senderId = String(payload.sender_id || '').trim();
         const receiverId = String(payload.receiver_id || '').trim();
         const text = String(payload.text || '').trim();
         const mediaBase64 = String(payload.mediaBase64 || '');
         const mediaName = String(payload.mediaName || '');
+        const sharedPostId = String(payload.shared_post_id || '').trim();
 
         if (!senderId || !receiverId || senderId === receiverId) throw new Error('Некорректный получатель');
-        if (!text && !mediaBase64) throw new Error('Введите сообщение или выберите файл');
+        if (!text && !mediaBase64 && !sharedPostId) throw new Error('Введите сообщение или выберите файл');
 
         let mediaUrl = '';
         let mediaType = '';
-        if (mediaBase64) {
+        if (sharedPostId) {
+          mediaUrl = sharedPostId;
+          mediaType = 'post';
+        } else if (mediaBase64) {
           const up = await apiUploadMedia({
             action: 'uploadChatMedia',
             sender_id: senderId,
@@ -4030,6 +4470,55 @@
         return { status: 'ok', message_id: messageId, liked_by: likedBy };
       }
 
+      // 17. РЕДАКТИРОВАНИЕ СВОЕГО СООБЩЕНИЯ В ЧАТЕ
+      if (action === 'editMessage') {
+        const messageId = String(payload.message_id || '').trim();
+        const userId = String(payload.user_id || '').trim();
+        const text = String(payload.text || '').trim();
+        if (!messageId || !userId) throw new Error('Некорректные данные сообщения');
+
+        const editedAt = new Date().toISOString();
+        let upd = await sb
+          .from('messages')
+          .update({ text: text, edited_at: editedAt })
+          .eq('message_id', messageId)
+          .eq('sender_id', userId)
+          .select('message_id');
+
+        if (upd.error && /edited_at/i.test(String(upd.error.message || ''))) {
+          upd = await sb
+            .from('messages')
+            .update({ text: text })
+            .eq('message_id', messageId)
+            .eq('sender_id', userId)
+            .select('message_id');
+          if (upd.error) throw new Error(upd.error.message);
+          if (!upd.data || !upd.data.length) throw new Error('Можно редактировать только свои сообщения');
+          return { status: 'ok', message_id: messageId, text: text, edited_at: '' };
+        }
+
+        if (upd.error) throw new Error(upd.error.message);
+        if (!upd.data || !upd.data.length) throw new Error('Можно редактировать только свои сообщения');
+        return { status: 'ok', message_id: messageId, text: text, edited_at: editedAt };
+      }
+
+      // 18. УДАЛЕНИЕ СВОЕГО СООБЩЕНИЯ В ЧАТЕ
+      if (action === 'deleteMessage') {
+        const messageId = String(payload.message_id || '').trim();
+        const userId = String(payload.user_id || '').trim();
+        if (!messageId || !userId) throw new Error('Некорректные данные сообщения');
+
+        const del = await sb
+          .from('messages')
+          .delete()
+          .eq('message_id', messageId)
+          .eq('sender_id', userId)
+          .select('message_id');
+        if (del.error) throw new Error(del.error.message);
+        if (!del.data || !del.data.length) throw new Error('Можно удалять только свои сообщения');
+        return { status: 'ok', message_id: messageId };
+      }
+
       throw new Error('Неизвестное действие: ' + action);
     }
 
@@ -4052,6 +4541,31 @@
         .channel(`lifegramm-msgs-${myUid}`)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, payload => {
           if (!state.currentUser || state.currentUser.user_id !== myUid) return;
+
+          if (payload.eventType === 'DELETE') {
+            const oldRow = payload.old;
+            if (!oldRow || !oldRow.message_id) return;
+            const prevLen = state.messages.length;
+            state.messages = state.messages.filter(m => m.message_id !== String(oldRow.message_id));
+            if (state.editingMessageId === String(oldRow.message_id)) {
+              cancelEditChatMessage(false);
+            }
+            if (state.chatsLoadedForUid === myUid) {
+              state.unreadChatCount = state.messages.filter(m => m.receiver_id === myUid && !m.read_at).length;
+            } else if (oldRow.receiver_id === myUid && !oldRow.read_at) {
+              state.unreadChatCount = Math.max(0, (Number(state.unreadChatCount) || 0) - 1);
+            }
+            state.unreadChatCounts[myUid] = state.unreadChatCount;
+            if (state.activeRoute === 'chats' && state.messages.length !== prevLen) {
+              const msgList = document.getElementById('chat-messages-list');
+              const prevTop = msgList ? msgList.scrollTop : 0;
+              renderChatsView(false);
+              if (msgList) msgList.scrollTop = prevTop;
+            }
+            updateChatBadges();
+            return;
+          }
+
           const row = payload.new;
           if (!row || !row.message_id) return;
           if (row.sender_id !== myUid && row.receiver_id !== myUid) return;
@@ -4064,11 +4578,22 @@
             state.messages[idx] = msg;
           } else {
             // Если это оптимистично отправленное нами сообщение, которое ещё не заменено — не дублируем
-            if (msg.sender_id === myUid && state.messages.some(m => String(m.message_id).startsWith('temp_m_') && m.receiver_id === msg.receiver_id && m.text === msg.text)) {
+            if (msg.sender_id === myUid && state.messages.some(m => String(m.message_id).startsWith('temp_m_') && m.receiver_id === msg.receiver_id && m.text === msg.text && m.media_type === msg.media_type)) {
               return;
             }
             state.messages.push(msg);
             if (msg.receiver_id === myUid) isNewIncoming = true;
+          }
+
+          if (msg.media_type === 'post' && msg.media_url && !getPostById(msg.media_url)) {
+            apiGet({ mode: 'post', post_id: msg.media_url })
+              .then(res => {
+                if (res && res.post) {
+                  mergePosts([res.post]);
+                  if (state.activeRoute === 'chats') renderChatsView(false);
+                }
+              })
+              .catch(() => {});
           }
 
           if (state.chatsLoadedForUid !== myUid) {
@@ -4097,14 +4622,20 @@
         .subscribe();
     }
 
+    function getFeedCacheKey() {
+      const uid = state.currentUser && state.currentUser.user_id ? state.currentUser.user_id : 'guest';
+      return `${STORAGE_CACHE_KEY}_${uid}`;
+    }
+
     function saveCache() {
+      if (!state.currentUser) return;
       try {
         const topIds = state.feedPostIds.slice(0, FEED_PAGE_SIZE);
         const topIdSet = new Set(topIds);
         const topPosts = topIds.map(id => getPostById(id)).filter(Boolean);
         const topComments = state.comments.filter(c => topIdSet.has(c.post_id));
 
-        localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify({
+        localStorage.setItem(getFeedCacheKey(), JSON.stringify({
           users: state.users,
           posts: topPosts,
           comments: topComments,
@@ -4118,21 +4649,23 @@
     }
 
     function loadCache() {
+      if (!state.currentUser) return false;
       try {
-        const raw = localStorage.getItem(STORAGE_CACHE_KEY);
+        const raw = localStorage.getItem(getFeedCacheKey());
         if (!raw) return false;
         const p = JSON.parse(raw);
-        if (p && Array.isArray(p.posts) && p.posts.length) {
+        if (p && Array.isArray(p.posts)) {
           state.users = p.users || [];
-          state.posts = p.posts.slice(0, FEED_PAGE_SIZE);
-          state.feedPostIds = state.posts.map(post => post.post_id);
+          const cachedPosts = p.posts.slice(0, FEED_PAGE_SIZE);
+          mergePosts(cachedPosts);
+          state.feedPostIds = cachedPosts.map(post => post.post_id);
           state.comments = p.comments || [];
           state.feedHasMore = !!p.feedHasMore;
-          state.feedTotal = Number(p.feedTotal) || state.posts.length;
+          state.feedTotal = Number(p.feedTotal) || cachedPosts.length;
           state.follows = Array.isArray(p.follows) ? p.follows : [];
           state.userPostCounts = (p.userPostCounts && typeof p.userPostCounts === 'object') ? p.userPostCounts : {};
           state.notifications = Array.isArray(p.notifications) ? p.notifications : [];
-          return true;
+          return cachedPosts.length > 0;
         }
       } catch (e) {}
       return false;
@@ -4354,7 +4887,9 @@
           mergePosts(topPosts);
           mergeComments(fresh.comments || [], topIdSet);
 
-          // Сохраняем уже прокрученные старые посты, чтобы фоновое обновление не сбрасывало ленту
+          // Сохраняем уже прокрученные старые посты только тех, на кого мы всё ещё подписаны (+ свои)
+          const myUid = state.currentUser.user_id;
+          const allowedAuthors = new Set([myUid, ...getRegisteredFollowingIds(myUid)]);
           if (topPosts.length < FEED_PAGE_SIZE) {
             state.feedPostIds = topIds;
           } else {
@@ -4362,7 +4897,9 @@
             const olderKept = state.feedPostIds.filter(id => {
               if (topIdSet.has(id)) return false;
               const existing = getPostById(id);
-              return existing && new Date(existing.created_at).getTime() <= oldestTopTs;
+              return existing &&
+                allowedAuthors.has(existing.user_id) &&
+                new Date(existing.created_at).getTime() <= oldestTopTs;
             });
             state.feedPostIds = [...topIds, ...olderKept];
           }
@@ -4415,7 +4952,8 @@
         const res = await apiGet({
           mode: 'feed',
           offset: offset,
-          limit: FEED_PAGE_SIZE
+          limit: FEED_PAGE_SIZE,
+          uid: state.currentUser.user_id
         });
 
         const nextPosts = res.posts || [];
@@ -4589,6 +5127,9 @@
                 ${SVG.comment}
                 <span class="action-count">${commentCount}</span>
               </button>
+              <button type="button" class="action-icon-btn js-share-post-btn" data-post-id="${escapeHtml(post.post_id)}" aria-label="Поделиться">
+                ${SVG.share}
+              </button>
             </div>
 
             <div class="post-likes">Нравится: ${formatNumber(totalLikes)}</div>
@@ -4645,10 +5186,17 @@
 
     function renderFeed() {
       const feedList = document.getElementById('feed-list');
-      const feedPosts = state.feedPostIds.map(id => getPostById(id)).filter(Boolean);
+      const myUid = state.currentUser ? state.currentUser.user_id : '';
+      const allowedAuthors = new Set([myUid, ...getRegisteredFollowingIds(myUid)]);
+      const feedPosts = state.feedPostIds
+        .map(id => getPostById(id))
+        .filter(p => p && allowedAuthors.has(p.user_id));
 
       if (!feedPosts.length) {
-        feedList.innerHTML = `<div class="empty-state"><h3>Пока нет публикаций</h3><p>Поделитесь первым снимком в LifeGramm!</p></div>`;
+        const hasFollows = getRegisteredFollowingIds(myUid).length > 0;
+        feedList.innerHTML = hasFollows
+          ? `<div class="empty-state"><h3>В ленте пока нет публикаций</h3><p>Пользователи, на которых вы подписаны, ещё ничего не публиковали.</p><button type="button" class="btn-primary js-go-search" style="max-width:220px; margin-top:14px;">Найти пользователей</button></div>`
+          : `<div class="empty-state"><h3>Ваша лента пока пуста</h3><p>Подпишитесь на других пользователей, чтобы видеть их публикации в ленте.</p><button type="button" class="btn-primary js-go-search" style="max-width:220px; margin-top:14px;">Найти пользователей</button></div>`;
         document.getElementById('feed-footer').innerHTML = '';
         return;
       }
@@ -5198,6 +5746,7 @@
 
     async function openPostModal(postId) {
       let post = getPostById(postId);
+      const hadPostLocally = !!post;
       if (!post) {
         try {
           const res = await apiGet({ mode: 'post', post_id: postId });
@@ -5219,6 +5768,20 @@
       document.getElementById('post-modal').classList.remove('hidden');
       document.body.style.overflow = 'hidden';
       syncPostModalViewport();
+
+      if (hadPostLocally) {
+        apiGet({ mode: 'post', post_id: postId })
+          .then(res => {
+            if (res && res.post && state.pendingMutations === 0) {
+              mergePosts([res.post]);
+              mergeComments(res.comments || [], new Set([postId]));
+              if (state.activeModalPostId === postId) {
+                renderPostModal(postId);
+              }
+            }
+          })
+          .catch(() => {});
+      }
     }
 
     function setReplyTarget(commentId, login) {
@@ -5350,7 +5913,6 @@
       const isPostOwner = state.currentUser && post.user_id === state.currentUser.user_id;
       const likedBy = Array.isArray(post.liked_by) ? post.liked_by : [];
       const isLiked = state.currentUser && likedBy.includes(state.currentUser.user_id);
-      const totalLikes = (Number(post.base_likes) || 50) + likedBy.length;
 
       document.getElementById('modal-post-media').innerHTML = buildCarouselHtml(post, 'modal');
 
@@ -5374,7 +5936,6 @@
       const likeBtn = document.getElementById('modal-like-btn');
       likeBtn.innerHTML = isLiked ? SVG.heartFilled : SVG.heartOutline;
       likeBtn.classList.toggle('liked', isLiked);
-      document.getElementById('modal-post-likes').textContent = `Нравится: ${formatNumber(totalLikes)}`;
 
       const postComments = state.comments
         .filter(c => c.post_id === postId)
@@ -5402,10 +5963,6 @@
         const uid = state.currentUser.user_id;
         const renderCommentItem = (c, isNestedReply) => {
           const cUser = getUserById(c.user_id);
-          const likes = Array.isArray(c.likes) ? c.likes : [];
-          const dislikes = Array.isArray(c.dislikes) ? c.dislikes : [];
-          const myLike = likes.includes(uid);
-          const myDislike = dislikes.includes(uid);
           const hasReplyMention = !!c.reply_to_login;
           const isCommentOwner = c.user_id === uid;
           const canDeleteComment = isPostOwner || isCommentOwner;
@@ -5429,12 +5986,6 @@
                   <span>${formatRelativeTime(c.created_at)}</span>
                   ${editedHtml}
                   <button type="button" class="comment-meta-btn js-reply-comment" data-comment-id="${escapeHtml(c.comment_id)}" data-login="${escapeHtml(cUser.login)}">Ответить</button>
-                  <button type="button" class="comment-meta-btn js-vote-comment ${myLike ? 'active-like' : ''}" data-comment-id="${escapeHtml(c.comment_id)}" data-vote="like" aria-label="Нравится">
-                    ${SVG.thumbUp}<span>${likes.length || ''}</span>
-                  </button>
-                  <button type="button" class="comment-meta-btn js-vote-comment ${myDislike ? 'active-dislike' : ''}" data-comment-id="${escapeHtml(c.comment_id)}" data-vote="dislike" aria-label="Не нравится">
-                    ${SVG.thumbDown}<span>${dislikes.length || ''}</span>
-                  </button>
                   ${isCommentOwner ? `
                     <button type="button" class="comment-meta-btn comment-meta-btn--edit js-edit-comment-open" data-comment-id="${escapeHtml(c.comment_id)}" aria-label="Редактировать комментарий">
                       ${SVG.edit}<span>Изменить</span>
@@ -5479,6 +6030,17 @@
       }
       if (id === 'delete-comment-modal') {
         state.deletingCommentId = null;
+      }
+      if (id === 'share-post-modal') {
+        state.sharePostId = null;
+        state.shareSearchQuery = '';
+        state.shareSentToIds = new Set();
+      }
+      if (id === 'chat-msg-actions-modal') {
+        state.chatActionMessageId = null;
+      }
+      if (id === 'delete-message-modal') {
+        state.deletingMessageId = null;
       }
       if (id === 'create-modal' || id === 'edit-post-modal') {
         hideMentionDropdown();
@@ -5783,6 +6345,7 @@
       const nextFollowing = !curFollowing;
 
       const backup = [...state.follows];
+      const backupFeedIds = [...state.feedPostIds];
       if (nextFollowing) {
         state.follows.push({
           follow_id: 'temp_f_' + Date.now(),
@@ -5792,13 +6355,19 @@
         });
       } else {
         state.follows = state.follows.filter(f => !(f.follower_id === meId && f.following_id === targetUid));
+        state.feedPostIds = state.feedPostIds.filter(pid => {
+          const p = getPostById(pid);
+          return !p || p.user_id !== targetUid;
+        });
       }
 
       saveCache();
+      if (state.activeRoute === 'feed') renderFeed();
       if (state.activeRoute === 'profile') renderProfile(state.viewingProfileId);
       if (state.activeRoute === 'search') renderSearchView();
       if (!document.getElementById('follow-list-modal').classList.contains('hidden')) renderFollowListModal();
 
+      let succeeded = false;
       state.pendingMutations++;
       try {
         const res = await apiPost({
@@ -5811,13 +6380,16 @@
           state.follows = state.follows.filter(f => !(f.follower_id === meId && f.following_id === targetUid));
           state.follows.push(res.follow);
         }
+        succeeded = true;
         saveCache();
         if (state.activeRoute === 'profile') renderProfile(state.viewingProfileId);
         if (state.activeRoute === 'search') renderSearchView();
         if (!document.getElementById('follow-list-modal').classList.contains('hidden')) renderFollowListModal();
       } catch (err) {
         state.follows = backup;
+        state.feedPostIds = backupFeedIds;
         saveCache();
+        if (state.activeRoute === 'feed') renderFeed();
         if (state.activeRoute === 'profile') renderProfile(state.viewingProfileId);
         if (state.activeRoute === 'search') renderSearchView();
         if (!document.getElementById('follow-list-modal').classList.contains('hidden')) renderFollowListModal();
@@ -5825,9 +6397,163 @@
       } finally {
         state.pendingMutations = Math.max(0, state.pendingMutations - 1);
       }
+      if (succeeded) {
+        syncFeedTop(false);
+      }
+    }
+
+    // ==================== SHARE POST TO DM ====================
+    function openSharePostModal(postId) {
+      const post = getPostById(postId);
+      if (!post || !state.currentUser) return;
+      state.sharePostId = postId;
+      state.shareSearchQuery = '';
+      state.shareSentToIds = new Set();
+
+      const searchInp = document.getElementById('share-search-input');
+      const noteInp = document.getElementById('share-note-input');
+      if (searchInp) searchInp.value = '';
+      if (noteInp) noteInp.value = '';
+
+      if (state.users.length <= 1) {
+        loadUsersForSearch(false).then(() => {
+          if (state.sharePostId === postId) renderSharePostModal();
+        });
+      }
+
+      renderSharePostModal();
+      document.getElementById('share-post-modal').classList.remove('hidden');
+    }
+
+    function renderSharePostModal() {
+      const postId = state.sharePostId;
+      if (!postId || !state.currentUser) return;
+      const post = getPostById(postId);
+      if (!post) {
+        closeModal('share-post-modal');
+        return;
+      }
+
+      const author = getUserById(post.user_id);
+      const imgs = getPostImages(post);
+      document.getElementById('share-post-preview').innerHTML = `
+        <img class="share-preview-img" src="${escapeHtml(imgs[0] || '')}" alt="" referrerpolicy="no-referrer" />
+        <div class="share-preview-info">
+          <div class="share-preview-author">@${escapeHtml(author.login)}</div>
+          <div class="share-preview-caption">${escapeHtml(post.caption || 'Публикация в LifeGramm')}</div>
+        </div>
+      `;
+
+      const rawQ = String(state.shareSearchQuery || '').trim();
+      const q = rawQ.replace(/^@+/, '').toLowerCase();
+      const clearBtn = document.getElementById('share-search-clear');
+      if (clearBtn) clearBtn.classList.toggle('hidden', !rawQ);
+
+      const meId = state.currentUser.user_id;
+      const followingSet = new Set(getRegisteredFollowingIds(meId));
+      const allOtherUsers = getAllKnownUsers().filter(u => u && u.user_id && u.user_id !== meId);
+
+      let list = [];
+      const labelEl = document.getElementById('share-section-label');
+
+      if (!q) {
+        list = allOtherUsers
+          .filter(u => followingSet.has(u.user_id))
+          .sort((a, b) => String(a.login || '').localeCompare(String(b.login || '')));
+        if (labelEl) labelEl.textContent = `Ваши подписки (${list.length})`;
+      } else {
+        const scored = [];
+        allOtherUsers.forEach(u => {
+          const loginLow = String(u.login || '').toLowerCase();
+          const nameLow = String(u.full_name || '').toLowerCase();
+          if (loginLow === q) scored.push({ user: u, rank: 0 });
+          else if (loginLow.startsWith(q)) scored.push({ user: u, rank: 1 });
+          else if (loginLow.includes(q)) scored.push({ user: u, rank: 2 });
+          else if (nameLow.startsWith(q)) scored.push({ user: u, rank: 3 });
+          else if (nameLow.includes(q)) scored.push({ user: u, rank: 4 });
+        });
+        scored.sort((a, b) => {
+          const aFol = followingSet.has(a.user.user_id) ? 0 : 1;
+          const bFol = followingSet.has(b.user.user_id) ? 0 : 1;
+          return a.rank - b.rank || aFol - bFol || String(a.user.login || '').localeCompare(String(b.user.login || ''));
+        });
+        list = scored.map(s => s.user);
+        if (labelEl) labelEl.textContent = `Результаты поиска (${list.length})`;
+      }
+
+      const listEl = document.getElementById('share-users-list');
+      if (!list.length) {
+        listEl.innerHTML = q
+          ? `<div class="empty-state" style="padding:30px 16px;"><h3>Никого не найдено</h3><p>Проверьте правильность ника или имени.</p></div>`
+          : `<div class="empty-state" style="padding:30px 16px;"><h3>Подписок пока нет</h3><p>Введите ник нужного пользователя в поиске выше.</p></div>`;
+        return;
+      }
+
+      listEl.innerHTML = list.map(u => {
+        const isSent = state.shareSentToIds.has(u.user_id);
+        const isFol = followingSet.has(u.user_id);
+        return `
+          <div class="share-user-row">
+            <img class="share-user-avatar" src="${escapeHtml(getAvatarSrc(u))}" alt="" referrerpolicy="no-referrer" onerror="this.src='${DEFAULT_AVATAR}'" />
+            <div class="share-user-info">
+              <div class="share-user-login">
+                <span>${escapeHtml(u.login)}</span>
+                ${q && isFol ? `<span class="share-following-pill">Подписка</span>` : ''}
+              </div>
+              <div class="share-user-name">${escapeHtml(u.full_name || '')}</div>
+            </div>
+            <button type="button" class="btn-send-share js-send-shared-post ${isSent ? 'sent' : ''}" data-user-id="${escapeHtml(u.user_id)}" ${isSent ? 'disabled' : ''}>
+              ${isSent ? 'Отправлено ✓' : 'Отправить'}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function handleSharePostToUser(targetUid, btnEl) {
+      if (!state.currentUser || !state.sharePostId || !targetUid) return;
+      if (state.shareSentToIds.has(targetUid)) return;
+
+      const meId = state.currentUser.user_id;
+      const postId = state.sharePostId;
+      const noteInput = document.getElementById('share-note-input');
+      const noteText = noteInput ? noteInput.value.trim() : '';
+
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = '...';
+      }
+
+      state.pendingMutations++;
+      try {
+        const res = await apiPost({
+          action: 'sendMessage',
+          sender_id: meId,
+          receiver_id: targetUid,
+          text: noteText,
+          shared_post_id: postId
+        });
+        if (res.message) {
+          const exists = state.messages.some(m => m.message_id === res.message.message_id);
+          if (!exists) state.messages.push(res.message);
+        }
+        state.shareSentToIds.add(targetUid);
+        if (state.sharePostId === postId) renderSharePostModal();
+        const targetUser = getUserById(targetUid);
+        showToast(`Публикация отправлена @${targetUser.login}`);
+      } catch (err) {
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.textContent = 'Отправить';
+        }
+        showToast(err.message);
+      } finally {
+        state.pendingMutations = Math.max(0, state.pendingMutations - 1);
+      }
     }
 
     // ==================== CHATS (DIRECT MESSAGES) ====================
+
     function getChatThreads() {
       if (!state.currentUser) return [];
       const meId = state.currentUser.user_id;
@@ -5858,6 +6584,9 @@
     function getChatPreviewText(msg) {
       if (!msg) return '';
       const prefix = state.currentUser && msg.sender_id === state.currentUser.user_id ? 'Вы: ' : '';
+      if (msg.media_type === 'post') {
+        return msg.text ? `${prefix}Публикация: ${msg.text}` : `${prefix}Публикация`;
+      }
       if (msg.text) return prefix + msg.text;
       if (msg.media_type === 'image') return prefix + 'Фотография';
       if (msg.media_type === 'video') return prefix + 'Видео';
@@ -5872,8 +6601,186 @@
       if (!input) return;
       input.style.height = 'auto';
       input.style.height = Math.min(input.scrollHeight, 120) + 'px';
-      const hasContent = input.value.trim().length > 0 || !!state.chatPendingMedia;
-      if (sendBtn) sendBtn.classList.toggle('ready', hasContent && !state.isSendingChat);
+      let canSubmit = input.value.trim().length > 0 || !!state.chatPendingMedia;
+      if (state.editingMessageId) {
+        const editingMsg = state.messages.find(m => m.message_id === state.editingMessageId);
+        const hasAttachment = !!(editingMsg && editingMsg.media_url);
+        canSubmit = hasAttachment || input.value.trim().length > 0;
+      }
+      if (sendBtn) sendBtn.classList.toggle('ready', canSubmit && !state.isSendingChat);
+    }
+
+    function openChatMsgActions(messageId) {
+      if (!messageId || !state.currentUser) return;
+      if (String(messageId).startsWith('temp_')) return;
+      const msg = state.messages.find(m => m.message_id === messageId);
+      if (!msg || msg.sender_id !== state.currentUser.user_id) return;
+
+      state.chatActionMessageId = messageId;
+      const prevEl = document.getElementById('chat-msg-actions-preview');
+      if (prevEl) {
+        let previewText = msg.text || '';
+        if (!previewText) {
+          if (msg.media_type === 'post') previewText = 'Пересланная публикация';
+          else if (msg.media_type === 'image') previewText = 'Фотография';
+          else if (msg.media_type === 'video') previewText = 'Видео';
+          else if (msg.media_type === 'audio') previewText = 'Аудио';
+          else previewText = 'Сообщение';
+        }
+        prevEl.textContent = previewText;
+      }
+
+      document.getElementById('chat-msg-actions-modal').classList.remove('hidden');
+    }
+
+    function startEditChatMessage(messageId) {
+      const msg = state.messages.find(m => m.message_id === messageId);
+      if (!msg || !state.currentUser || msg.sender_id !== state.currentUser.user_id) return;
+      if (String(messageId).startsWith('temp_')) return;
+
+      closeModal('chat-msg-actions-modal');
+      state.editingMessageId = messageId;
+      state.chatPendingMedia = null;
+      renderChatMediaPreview();
+
+      const banner = document.getElementById('chat-edit-banner');
+      if (banner) banner.classList.remove('hidden');
+      const attachBtn = document.getElementById('chat-attach-btn');
+      if (attachBtn) attachBtn.classList.add('hidden');
+
+      const input = document.getElementById('chat-message-input');
+      if (input) {
+        input.value = msg.text || '';
+        input.placeholder = msg.media_url ? 'Измените подпись...' : 'Измените сообщение...';
+        autoResizeChatInput();
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+      }
+
+      if (state.activeRoute === 'chats') {
+        const msgList = document.getElementById('chat-messages-list');
+        const prevTop = msgList ? msgList.scrollTop : 0;
+        renderChatsView(false);
+        if (msgList) msgList.scrollTop = prevTop;
+      }
+      setTimeout(syncChatsMobileViewport, 120);
+    }
+
+    function cancelEditChatMessage(rerender = true) {
+      const wasEditing = !!state.editingMessageId;
+      state.editingMessageId = null;
+
+      const banner = document.getElementById('chat-edit-banner');
+      if (banner) banner.classList.add('hidden');
+      const attachBtn = document.getElementById('chat-attach-btn');
+      if (attachBtn) attachBtn.classList.remove('hidden');
+
+      const input = document.getElementById('chat-message-input');
+      if (input) {
+        input.placeholder = 'Напишите сообщение...';
+        if (wasEditing) {
+          input.value = '';
+          autoResizeChatInput();
+        }
+      }
+
+      if (rerender && wasEditing && state.activeRoute === 'chats') {
+        const msgList = document.getElementById('chat-messages-list');
+        const prevTop = msgList ? msgList.scrollTop : 0;
+        renderChatsView(false);
+        if (msgList) msgList.scrollTop = prevTop;
+      }
+    }
+
+    async function handleEditChatMessage(messageId, rawText) {
+      if (!messageId || !state.currentUser || state.isSendingChat) return;
+      const msg = state.messages.find(m => m.message_id === messageId);
+      if (!msg || msg.sender_id !== state.currentUser.user_id) return;
+
+      const text = String(rawText || '').trim();
+      if (!text && !msg.media_url) {
+        showToast('Сообщение не может быть пустым');
+        return;
+      }
+
+      const prevText = msg.text;
+      const prevEditedAt = msg.edited_at || '';
+      const newEditedAt = new Date().toISOString();
+
+      msg.text = text;
+      msg.edited_at = newEditedAt;
+      cancelEditChatMessage(false);
+
+      const msgList = document.getElementById('chat-messages-list');
+      const prevTop = msgList ? msgList.scrollTop : 0;
+      renderChatsView(false);
+      if (msgList) msgList.scrollTop = prevTop;
+
+      state.pendingMutations++;
+      try {
+        const res = await apiPost({
+          action: 'editMessage',
+          message_id: messageId,
+          user_id: state.currentUser.user_id,
+          text: text
+        });
+        msg.text = res.text !== undefined ? res.text : text;
+        msg.edited_at = res.edited_at !== undefined ? res.edited_at : newEditedAt;
+        const st = msgList ? msgList.scrollTop : 0;
+        if (state.activeRoute === 'chats') renderChatsView(false);
+        if (msgList) msgList.scrollTop = st;
+        showToast('Сообщение изменено');
+      } catch (err) {
+        msg.text = prevText;
+        msg.edited_at = prevEditedAt;
+        const st = msgList ? msgList.scrollTop : 0;
+        if (state.activeRoute === 'chats') renderChatsView(false);
+        if (msgList) msgList.scrollTop = st;
+        showToast(err.message);
+      } finally {
+        state.pendingMutations = Math.max(0, state.pendingMutations - 1);
+      }
+    }
+
+    async function handleDeleteChatMessage(messageId) {
+      if (!messageId || !state.currentUser) return;
+      const idx = state.messages.findIndex(m => m.message_id === messageId);
+      if (idx === -1) return;
+      const target = state.messages[idx];
+      if (target.sender_id !== state.currentUser.user_id) return;
+
+      if (state.editingMessageId === messageId) {
+        cancelEditChatMessage(false);
+      }
+
+      state.messages.splice(idx, 1);
+      closeModal('delete-message-modal');
+      closeModal('chat-msg-actions-modal');
+
+      const msgList = document.getElementById('chat-messages-list');
+      const prevTop = msgList ? msgList.scrollTop : 0;
+      renderChatsView(false);
+      if (msgList) msgList.scrollTop = prevTop;
+
+      if (String(messageId).startsWith('temp_')) return;
+
+      state.pendingMutations++;
+      try {
+        await apiPost({
+          action: 'deleteMessage',
+          message_id: messageId,
+          user_id: state.currentUser.user_id
+        });
+        showToast('Сообщение удалено');
+      } catch (err) {
+        state.messages.splice(idx, 0, target);
+        const st = msgList ? msgList.scrollTop : 0;
+        if (state.activeRoute === 'chats') renderChatsView(false);
+        if (msgList) msgList.scrollTop = st;
+        showToast(err.message);
+      } finally {
+        state.pendingMutations = Math.max(0, state.pendingMutations - 1);
+      }
     }
 
     function syncChatsMobileViewport() {
@@ -5990,8 +6897,30 @@
           const hasMedia = !!(m.media_url);
           let mediaHtml = '';
 
+          const isSharedPost = hasMedia && m.media_type === 'post';
           if (hasMedia) {
-            if (m.media_type === 'image') {
+            if (isSharedPost) {
+              const sharedPost = getPostById(m.media_url);
+              if (sharedPost) {
+                const spAuthor = getUserById(sharedPost.user_id);
+                const spImgs = getPostImages(sharedPost);
+                mediaHtml = `
+                  <div class="chat-shared-post js-open-shared-post" data-post-id="${escapeHtml(sharedPost.post_id)}">
+                    <div class="chat-shared-post-head">
+                      <img class="chat-shared-post-avatar" src="${escapeHtml(getAvatarSrc(spAuthor))}" alt="" referrerpolicy="no-referrer" onerror="this.src='${DEFAULT_AVATAR}'" />
+                      <span class="chat-shared-post-author">${escapeHtml(spAuthor.login)}</span>
+                    </div>
+                    <div class="chat-shared-post-media">
+                      <img src="${escapeHtml(spImgs[0] || '')}" alt="" loading="lazy" referrerpolicy="no-referrer" />
+                      ${spImgs.length > 1 ? `<span class="grid-multi-badge">${SVG.multi}</span>` : ''}
+                    </div>
+                    ${sharedPost.caption ? `<div class="chat-shared-post-caption"><strong>${escapeHtml(spAuthor.login)}</strong> ${escapeHtml(sharedPost.caption)}</div>` : ''}
+                  </div>
+                `;
+              } else {
+                mediaHtml = `<div class="chat-shared-post-unavailable js-open-shared-post" data-post-id="${escapeHtml(m.media_url)}">Публикация недоступна</div>`;
+              }
+            } else if (m.media_type === 'image') {
               mediaHtml = `<img class="chat-media-img js-open-lightbox" src="${escapeHtml(m.media_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />`;
             } else if (m.media_type === 'video') {
               mediaHtml = `<iframe class="chat-media-frame" src="${escapeHtml(m.media_url)}" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
@@ -6006,22 +6935,31 @@
             ? `<div class="chat-bubble-text">${formatRichText(m.text)}</div>`
             : '';
 
+          const editedHtml = m.edited_at ? ' · изм.' : '';
           const statusHtml = isMe
             ? (String(m.message_id).startsWith('temp_') ? ' · отправка...' : (m.read_at ? ' · просмотрено' : ''))
             : '';
+          const isEditingThis = state.editingMessageId === m.message_id;
 
           const msgLikes = Array.isArray(m.liked_by) ? m.liked_by : [];
           const likeBadgeHtml = msgLikes.length > 0
             ? `<button type="button" class="chat-like-badge js-chat-like-badge" data-message-id="${escapeHtml(m.message_id)}" aria-label="Нравится">${SVG.heartMini}${msgLikes.length > 1 ? `<span>${msgLikes.length}</span>` : ''}</button>`
             : '';
 
+          const bubbleClasses = [
+            'chat-bubble',
+            'js-chat-bubble',
+            isSharedPost ? 'chat-bubble--post' : (hasMedia ? 'chat-bubble--media' : ''),
+            isEditingThis ? 'is-editing' : ''
+          ].filter(Boolean).join(' ');
+
           return `
             <div class="chat-msg-row ${isMe ? 'chat-msg-row--me' : 'chat-msg-row--peer'}">
               <div class="chat-bubble-wrap">
-                <div class="chat-bubble js-chat-bubble ${hasMedia ? 'chat-bubble--media' : ''}" data-message-id="${escapeHtml(m.message_id)}">${mediaHtml}${textHtml}</div>
+                <div class="${bubbleClasses}" data-message-id="${escapeHtml(m.message_id)}" data-is-me="${isMe ? '1' : '0'}">${mediaHtml}${textHtml}</div>
                 ${likeBadgeHtml}
               </div>
-              <div class="chat-msg-meta">${formatRelativeTime(m.created_at)}${statusHtml}</div>
+              <div class="chat-msg-meta">${formatRelativeTime(m.created_at)}${editedHtml}${statusHtml}</div>
             </div>
           `;
         }).join('');
@@ -6047,6 +6985,9 @@
         const res = await apiGet({ mode: 'chats', uid: uid });
         if (state.currentUser && state.currentUser.user_id === uid && state.pendingMutations === 0) {
           const prevCount = state.messages.length;
+          if (Array.isArray(res.shared_posts) && res.shared_posts.length) {
+            mergePosts(res.shared_posts);
+          }
           state.messages = Array.isArray(res.messages) ? res.messages : [];
           state.chatsLoadedForUid = uid;
           state.unreadChatCount = typeof res.unread_chat_count === 'number'
@@ -6113,6 +7054,7 @@
       state.activeRoute = 'chats';
       state.activeChatPeerId = peerId;
       state.chatPendingMedia = null;
+      cancelEditChatMessage(false);
       const input = document.getElementById('chat-message-input');
       if (input) input.value = '';
 
@@ -6776,6 +7718,48 @@
       });
 
       let lightboxTimer = null;
+      let sharedPostOpenTimer = null;
+      let chatLongPressTimer = null;
+      let chatLongPressStartX = 0;
+      let chatLongPressStartY = 0;
+      let chatLongPressBubble = null;
+      let chatLongPressConsumedAt = 0;
+
+      const cancelChatLongPress = () => {
+        if (chatLongPressTimer) {
+          clearTimeout(chatLongPressTimer);
+          chatLongPressTimer = null;
+        }
+        if (chatLongPressBubble) {
+          chatLongPressBubble.classList.remove('is-pressing');
+          chatLongPressBubble = null;
+        }
+      };
+
+      const startChatLongPress = (bubble, clientX, clientY) => {
+        cancelChatLongPress();
+        if (!bubble || bubble.dataset.isMe !== '1') return;
+        const msgId = bubble.dataset.messageId;
+        if (!msgId || String(msgId).startsWith('temp_')) return;
+        chatLongPressBubble = bubble;
+        chatLongPressStartX = clientX;
+        chatLongPressStartY = clientY;
+        bubble.classList.add('is-pressing');
+        chatLongPressTimer = setTimeout(() => {
+          chatLongPressTimer = null;
+          chatLongPressConsumedAt = Date.now();
+          if (lightboxTimer) { clearTimeout(lightboxTimer); lightboxTimer = null; }
+          if (sharedPostOpenTimer) { clearTimeout(sharedPostOpenTimer); sharedPostOpenTimer = null; }
+          if (chatLongPressBubble) {
+            chatLongPressBubble.classList.remove('is-pressing');
+            chatLongPressBubble = null;
+          }
+          if (navigator.vibrate) {
+            try { navigator.vibrate(25); } catch (err) {}
+          }
+          openChatMsgActions(msgId);
+        }, 460);
+      };
 
       // Делегирование кликов
       document.addEventListener('click', e => {
@@ -6786,6 +7770,42 @@
         // Кнопка «Показать ещё» внизу ленты
         if (e.target.closest('#load-more-feed-btn')) {
           loadMoreFeedPosts();
+          return;
+        }
+
+        if (e.target.closest('.js-go-search')) {
+          state.activeRoute = 'search';
+          loadUsersForSearch(false);
+          renderCurrentView();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+
+        const shareBtn = e.target.closest('.js-share-post-btn');
+        if (shareBtn && shareBtn.dataset.postId) {
+          openSharePostModal(shareBtn.dataset.postId);
+          return;
+        }
+
+        const sendShareBtn = e.target.closest('.js-send-shared-post');
+        if (sendShareBtn && sendShareBtn.dataset.userId) {
+          handleSharePostToUser(sendShareBtn.dataset.userId, sendShareBtn);
+          return;
+        }
+
+        const sharedPostCard = e.target.closest('.js-open-shared-post');
+        if (sharedPostCard && sharedPostCard.dataset.postId) {
+          if (Date.now() - chatLongPressConsumedAt < 500) return;
+          if (sharedPostOpenTimer) {
+            clearTimeout(sharedPostOpenTimer);
+            sharedPostOpenTimer = null;
+            return;
+          }
+          const spId = sharedPostCard.dataset.postId;
+          sharedPostOpenTimer = setTimeout(() => {
+            sharedPostOpenTimer = null;
+            openPostModal(spId);
+          }, 240);
           return;
         }
 
@@ -6878,6 +7898,7 @@
 
         const lightboxImg = e.target.closest('.js-open-lightbox');
         if (lightboxImg && lightboxImg.src) {
+          if (Date.now() - chatLongPressConsumedAt < 500) return;
           if (lightboxImg.closest('.js-chat-bubble')) {
             if (lightboxTimer) {
               clearTimeout(lightboxTimer);
@@ -6967,8 +7988,9 @@
       document.addEventListener('dblclick', e => {
         const chatBubble = e.target.closest('.js-chat-bubble');
         if (chatBubble && chatBubble.dataset.messageId) {
-          if (Date.now() - lastTouchLikeTs < 550) return;
+          if (Date.now() - lastTouchLikeTs < 550 || Date.now() - chatLongPressConsumedAt < 500) return;
           if (lightboxTimer) { clearTimeout(lightboxTimer); lightboxTimer = null; }
+          if (sharedPostOpenTimer) { clearTimeout(sharedPostOpenTimer); sharedPostOpenTimer = null; }
           handleToggleMessageLike(chatBubble.dataset.messageId, chatBubble);
           return;
         }
@@ -6984,7 +8006,62 @@
         handleToggleLike(wrap.dataset.postId, true);
       });
 
+      // Зажатие своего сообщения в ЛС (телефон: touch, ПК: зажатие ЛКМ или ПКМ)
+      document.addEventListener('touchstart', e => {
+        if (e.touches.length !== 1) {
+          cancelChatLongPress();
+          return;
+        }
+        const chatBubble = e.target.closest('.js-chat-bubble');
+        if (!chatBubble || chatBubble.dataset.isMe !== '1') return;
+        if (e.target.closest('a, iframe')) return;
+        const t = e.touches[0];
+        startChatLongPress(chatBubble, t.clientX, t.clientY);
+      }, { passive: true });
+
+      document.addEventListener('touchmove', e => {
+        if (!chatLongPressTimer || !e.touches.length) return;
+        const t = e.touches[0];
+        if (Math.hypot(t.clientX - chatLongPressStartX, t.clientY - chatLongPressStartY) > 10) {
+          cancelChatLongPress();
+        }
+      }, { passive: true });
+
+      document.addEventListener('touchcancel', cancelChatLongPress, { passive: true });
+
+      document.addEventListener('mousedown', e => {
+        if (e.button !== 0) return;
+        const chatBubble = e.target.closest('.js-chat-bubble');
+        if (!chatBubble || chatBubble.dataset.isMe !== '1') return;
+        if (e.target.closest('a, iframe, button')) return;
+        startChatLongPress(chatBubble, e.clientX, e.clientY);
+      });
+
+      document.addEventListener('mousemove', e => {
+        if (!chatLongPressTimer) return;
+        if (Math.hypot(e.clientX - chatLongPressStartX, e.clientY - chatLongPressStartY) > 8) {
+          cancelChatLongPress();
+        }
+      });
+
+      document.addEventListener('mouseup', cancelChatLongPress);
+
+      document.addEventListener('contextmenu', e => {
+        const chatBubble = e.target.closest('.js-chat-bubble');
+        if (!chatBubble || chatBubble.dataset.isMe !== '1') return;
+        if (e.target.closest('a, iframe')) return;
+        e.preventDefault();
+        cancelChatLongPress();
+        chatLongPressConsumedAt = Date.now();
+        openChatMsgActions(chatBubble.dataset.messageId);
+      });
+
       document.addEventListener('touchend', e => {
+        cancelChatLongPress();
+        if (Date.now() - chatLongPressConsumedAt < 500) {
+          e.preventDefault();
+          return;
+        }
         if (e.changedTouches.length !== 1) return;
         const chatBubble = e.target.closest('.js-chat-bubble');
         if (!chatBubble || !chatBubble.dataset.messageId) return;
@@ -6994,6 +8071,7 @@
         if (lastChatTapMsgId === msgId && (now - lastChatTapTime) < 320) {
           e.preventDefault();
           if (lightboxTimer) { clearTimeout(lightboxTimer); lightboxTimer = null; }
+          if (sharedPostOpenTimer) { clearTimeout(sharedPostOpenTimer); sharedPostOpenTimer = null; }
           lastChatTapTime = 0;
           lastChatTapMsgId = '';
           lastTouchLikeTs = now;
@@ -7029,6 +8107,9 @@
       });
       document.getElementById('modal-focus-comment-btn').addEventListener('click', () => {
         document.getElementById('modal-comment-input').focus();
+      });
+      document.getElementById('modal-share-btn').addEventListener('click', () => {
+        if (state.activeModalPostId) openSharePostModal(state.activeModalPostId);
       });
       document.getElementById('cancel-reply-btn').addEventListener('click', () => clearComposerMode(false));
       document.getElementById('modal-post-author').addEventListener('click', () => {
@@ -7101,11 +8182,42 @@
       });
       document.getElementById('search-refresh-btn').addEventListener('click', () => loadUsersForSearch(true));
 
+      // События модального окна «Поделиться публикацией»
+      const shareSearchInput = document.getElementById('share-search-input');
+      shareSearchInput.addEventListener('input', e => {
+        state.shareSearchQuery = e.target.value;
+        renderSharePostModal();
+      });
+      document.getElementById('share-search-clear').addEventListener('click', () => {
+        state.shareSearchQuery = '';
+        shareSearchInput.value = '';
+        renderSharePostModal();
+        shareSearchInput.focus();
+      });
+
+      // События меню действий сообщения (редактировать / удалить)
+      document.getElementById('chat-action-edit-btn').addEventListener('click', () => {
+        if (state.chatActionMessageId) startEditChatMessage(state.chatActionMessageId);
+      });
+      document.getElementById('chat-action-delete-btn').addEventListener('click', () => {
+        if (!state.chatActionMessageId) return;
+        state.deletingMessageId = state.chatActionMessageId;
+        closeModal('chat-msg-actions-modal');
+        document.getElementById('delete-message-modal').classList.remove('hidden');
+      });
+      document.getElementById('confirm-delete-message-btn').addEventListener('click', () => {
+        if (state.deletingMessageId) handleDeleteChatMessage(state.deletingMessageId);
+      });
+      document.getElementById('chat-cancel-edit-btn').addEventListener('click', () => {
+        cancelEditChatMessage(true);
+      });
+
       // События чатов
       document.getElementById('chats-refresh-btn').addEventListener('click', () => loadChatsData(false));
       document.getElementById('chat-mobile-back-btn').addEventListener('click', () => {
         state.activeChatPeerId = null;
         state.chatPendingMedia = null;
+        cancelEditChatMessage(false);
         renderChatsView(false);
       });
       document.getElementById('chat-header-peer').addEventListener('click', () => {
@@ -7124,6 +8236,11 @@
       const chatInput = document.getElementById('chat-message-input');
       chatInput.addEventListener('input', autoResizeChatInput);
       chatInput.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && state.editingMessageId) {
+          e.preventDefault();
+          cancelEditChatMessage(true);
+          return;
+        }
         const isTouchDevice = window.matchMedia('(pointer: coarse)').matches;
         if (e.key === 'Enter' && !e.shiftKey && !isTouchDevice) {
           e.preventDefault();
@@ -7140,6 +8257,11 @@
       });
       document.getElementById('chat-message-form').addEventListener('submit', e => {
         e.preventDefault();
+        if (state.editingMessageId) {
+          const editId = state.editingMessageId;
+          handleEditChatMessage(editId, chatInput.value);
+          return;
+        }
         handleSendChatMessage();
       });
 
