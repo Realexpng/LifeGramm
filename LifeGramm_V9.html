@@ -29,6 +29,12 @@
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
+    html,
+    body {
+      overscroll-behavior: none !important;
+      overscroll-behavior-y: none !important;
+    }
+
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       background: var(--bg-body);
@@ -1315,6 +1321,8 @@
     .post-modal-scroll {
       flex: 1;
       overflow-y: auto;
+      overscroll-behavior: none;
+      overscroll-behavior-y: none;
       padding: 14px 16px;
       display: flex;
       flex-direction: column;
@@ -1621,6 +1629,8 @@
     .chats-thread-list {
       flex: 1;
       overflow-y: auto;
+      overscroll-behavior: none;
+      overscroll-behavior-y: none;
     }
     .chat-thread-row {
       display: flex;
@@ -1695,6 +1705,7 @@
       display: flex;
       flex-direction: column;
       height: 100%;
+      min-height: 0;
       overflow: hidden;
       background: var(--bg-surface);
     }
@@ -1760,12 +1771,40 @@
 
     .chat-messages {
       flex: 1;
+      min-height: 0;
       overflow-y: auto;
-      padding: 16px;
+      overscroll-behavior: none;
+      overscroll-behavior-y: none;
+      scroll-padding-bottom: 20px;
+      padding: 16px 16px 20px;
       display: flex;
       flex-direction: column;
       gap: 8px;
       background: #fafafa;
+    }
+    .chat-unread-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 6px 0 4px;
+      width: 100%;
+      user-select: none;
+    }
+    .chat-unread-divider::before,
+    .chat-unread-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: rgba(0, 149, 246, 0.25);
+    }
+    .chat-unread-divider span {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--accent);
+      background: rgba(0, 149, 246, 0.1);
+      padding: 3px 11px;
+      border-radius: 999px;
+      white-space: nowrap;
     }
     .chat-msg-row {
       display: flex;
@@ -2559,9 +2598,10 @@
     }
 
     @media (max-width: 767px) {
+      body { min-height: calc(100dvh + 28px); }
       .sidebar { display: none; }
       .mobile-header, .mobile-bottom-nav { display: flex; }
-      .main-content { margin-left: 0; padding: 66px 0 68px; }
+      .main-content { margin-left: 0; padding: 68px 0 68px; }
       .post-card { border-left: none; border-right: none; border-radius: 0; margin-bottom: 12px; }
       .feed-column, .notif-column, .search-column, .profile-container { max-width: 100%; }
       .feed-toolbar, .notif-header, .search-header, .search-meta-bar { padding: 0 14px; }
@@ -2620,6 +2660,8 @@
         right: 0;
         height: 100dvh;
         z-index: 80;
+        overscroll-behavior: none;
+        overscroll-behavior-y: none;
         background: var(--bg-surface);
       }
       .chats-shell.chat-open .chats-sidebar { display: none; }
@@ -3398,6 +3440,11 @@
       deletingMessageId: null,
       replyingToMessageId: null,
       chatSendMode: 'send',
+      chatForceScrollBottom: false,
+      chatStickyBottom: true,
+      chatUnreadDividerMsgId: null,
+      chatPendingUnreadMsgId: null,
+      chatAwaitingUnreadCheck: false,
       searchQuery: '',
       isFetchingUsers: false,
       followModalTargetUid: null,
@@ -3425,6 +3472,28 @@
     let feedObserver = null;
 
     // ==================== HELPERS ====================
+    function isTouchMobilePtrEnv() {
+      return window.innerWidth <= 767 || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    }
+
+    function getMinRootScrollY() {
+      if (!isTouchMobilePtrEnv()) return 0;
+      if (state.activeRoute === 'chats' && state.activeChatPeerId) return 12;
+      return 2;
+    }
+
+    function ensureAntiPtrScrollCushion() {
+      if (!isTouchMobilePtrEnv()) return;
+      const minY = getMinRootScrollY();
+      if (window.scrollY < minY) {
+        window.scrollTo(0, minY);
+      }
+    }
+
+    function scrollPageToTop(smooth = true) {
+      const topY = getMinRootScrollY();
+      window.scrollTo({ top: topY, behavior: smooth ? 'smooth' : 'auto' });
+    }
     function showToast(msg) {
       const box = document.getElementById('toast-container');
       const el = document.createElement('div');
@@ -3767,6 +3836,9 @@
       state.chatsLoadedForUid = null;
       state.activeChatPeerId = null;
       state.chatPendingMedia = null;
+      state.chatUnreadDividerMsgId = null;
+      state.chatPendingUnreadMsgId = null;
+      state.chatAwaitingUnreadCheck = false;
       cancelEditChatMessage(false);
       cancelReplyChatMessage(false);
       stopVoicePlayback();
@@ -3798,7 +3870,7 @@
       updateNavAccountUI();
       renderCurrentView();
       syncFeedTop(false);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollPageToTop(true);
       showToast(`Аккаунт: @${target.login}`);
     }
 
@@ -3841,6 +3913,9 @@
         state.chatsLoadedForUid = null;
         state.activeChatPeerId = null;
         state.chatPendingMedia = null;
+        state.chatUnreadDividerMsgId = null;
+        state.chatPendingUnreadMsgId = null;
+        state.chatAwaitingUnreadCheck = false;
         cancelEditChatMessage(false);
         cancelReplyChatMessage(false);
         stopVoicePlayback();
@@ -4971,8 +5046,9 @@
             }
             const msgList = document.getElementById('chat-messages-list');
             const prevTop = msgList ? msgList.scrollTop : 0;
-            renderChatsView(isNewIncoming);
-            if (!isNewIncoming && msgList) msgList.scrollTop = prevTop;
+            const shouldJumpBottom = isNewIncoming && state.chatStickyBottom && !state.chatPendingUnreadMsgId;
+            renderChatsView(shouldJumpBottom);
+            if (!shouldJumpBottom && !state.chatPendingUnreadMsgId && msgList) msgList.scrollTop = prevTop;
           } else if (state.activeRoute === 'chats') {
             renderChatsView(false);
           }
@@ -5202,7 +5278,7 @@
       state.viewingProfileId = targetUid;
       loadProfileData(targetUid);
       renderCurrentView();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollPageToTop(true);
     }
 
     // ==================== PAGINATED FEED SYNC ====================
@@ -5875,6 +5951,7 @@
       else if (state.activeRoute === 'chats') renderChatsView();
       else renderProfile(state.viewingProfileId);
 
+      updateChatBodyScrollLock();
       updateNotifBadges();
       updateChatBadges();
     }
@@ -6126,7 +6203,11 @@
       clearComposerMode(true);
       renderPostModal(postId);
       document.getElementById('post-modal').classList.remove('hidden');
-      document.body.style.overflow = 'hidden';
+      if (!isTouchMobilePtrEnv()) {
+        document.body.style.overflow = 'hidden';
+      } else {
+        ensureAntiPtrScrollCushion();
+      }
       syncPostModalViewport();
 
       if (hadPostLocally) {
@@ -6390,6 +6471,7 @@
           el.classList.remove('keyboard-open');
         }
         document.body.style.overflow = '';
+        ensureAntiPtrScrollCushion();
       }
       if (id === 'delete-comment-modal') {
         state.deletingCommentId = null;
@@ -7382,8 +7464,10 @@
       const input = document.getElementById('chat-message-input');
       const sendBtn = document.getElementById('chat-send-btn');
       if (!input) return;
+      const prevHeight = input.offsetHeight;
       input.style.height = 'auto';
       input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+      const heightChanged = input.offsetHeight !== prevHeight;
       let canSubmit = input.value.trim().length > 0 || !!state.chatPendingMedia;
       if (state.editingMessageId) {
         const editingMsg = state.messages.find(m => m.message_id === state.editingMessageId);
@@ -7399,6 +7483,11 @@
       }
       if (sendBtn) {
         sendBtn.classList.toggle('ready', (canSubmit || state.chatSendMode === 'voice') && !state.isSendingChat);
+      }
+      if (heightChanged && state.activeRoute === 'chats' && state.activeChatPeerId) {
+        if (state.chatStickyBottom || document.activeElement === input) {
+          scrollChatToBottom(false);
+        }
       }
     }
 
@@ -7444,9 +7533,11 @@
         banner.classList.remove('hidden');
       }
 
+      const keepAtBottom = state.chatStickyBottom || isChatNearBottom();
       const input = document.getElementById('chat-message-input');
       if (input) input.focus();
-      setTimeout(syncChatsMobileViewport, 120);
+      if (keepAtBottom) scrollChatToBottom(true);
+      setTimeout(() => syncChatsMobileViewport(keepAtBottom), 120);
     }
 
     function cancelReplyChatMessage(rerender = false) {
@@ -7624,18 +7715,119 @@
       }
     }
 
-    function syncChatsMobileViewport() {
+    function isChatNearBottom(msgList = null, threshold = 90) {
+      const el = msgList || document.getElementById('chat-messages-list');
+      if (!el) return true;
+      return (el.scrollHeight - el.scrollTop - el.clientHeight) < threshold;
+    }
+
+    function scrollChatToBottom(includeTimers = false) {
+      const msgList = document.getElementById('chat-messages-list');
+      if (!msgList) return;
+      const jump = () => {
+        if (!state.activeChatPeerId || state.activeRoute !== 'chats') return;
+        if (state.chatPendingUnreadMsgId) return;
+        msgList.scrollTop = msgList.scrollHeight;
+        state.chatStickyBottom = true;
+      };
+      jump();
+      requestAnimationFrame(() => {
+        jump();
+        requestAnimationFrame(jump);
+      });
+      if (includeTimers) {
+        setTimeout(jump, 80);
+        setTimeout(jump, 220);
+        setTimeout(jump, 420);
+      }
+    }
+
+    function scrollChatToFirstUnread(messageId, includeTimers = false) {
+      const msgList = document.getElementById('chat-messages-list');
+      if (!msgList || !messageId) return;
+      const align = () => {
+        if (!state.activeChatPeerId || state.activeRoute !== 'chats') return;
+        if (state.chatPendingUnreadMsgId !== messageId) return;
+        const targetEl = msgList.querySelector('.js-chat-unread-divider') ||
+          msgList.querySelector(`.js-chat-bubble[data-message-id="${messageId}"]`);
+        if (!targetEl) return;
+        const listRect = msgList.getBoundingClientRect();
+        const targetRect = targetEl.getBoundingClientRect();
+        const nextTop = msgList.scrollTop + (targetRect.top - listRect.top) - 14;
+        msgList.scrollTop = Math.max(0, nextTop);
+        if (isChatNearBottom(msgList, 40)) {
+          state.chatStickyBottom = true;
+          state.chatPendingUnreadMsgId = null;
+        } else {
+          state.chatStickyBottom = false;
+        }
+      };
+      align();
+      requestAnimationFrame(() => {
+        align();
+        requestAnimationFrame(align);
+      });
+      if (includeTimers) {
+        setTimeout(align, 80);
+        setTimeout(align, 220);
+        setTimeout(align, 420);
+      }
+    }
+
+    function updateChatBodyScrollLock() {
+      const postModal = document.getElementById('post-modal');
+      const isPostModalOpen = Boolean(postModal && !postModal.classList.contains('hidden'));
+      if (!isTouchMobilePtrEnv()) {
+        if (!isPostModalOpen) document.body.style.overflow = '';
+        return;
+      }
+      // На мобильных НЕ ставим body overflow:hidden, чтобы root scrollY > 0 оставался активным
+      // и нативный Android SwipeRefreshLayout («Обновление...») не перехватывал свайпы вверх в чатах
+      document.body.style.overflow = '';
+      ensureAntiPtrScrollCushion();
+    }
+
+    function syncChatsMobileViewport(forceBottom = false) {
+      updateChatBodyScrollLock();
       const shell = document.getElementById('chats-view');
       if (!shell || shell.classList.contains('hidden')) return;
       const isMobile = window.innerWidth <= 767;
-      if (!isMobile || !shell.classList.contains('chat-open') || !window.visualViewport) {
+      const msgList = document.getElementById('chat-messages-list');
+      const chatInput = document.getElementById('chat-message-input');
+      const hasUnreadAnchor = Boolean(state.chatPendingUnreadMsgId && !forceBottom);
+      const shouldKeepBottom = !hasUnreadAnchor && Boolean(
+        forceBottom ||
+        state.chatForceScrollBottom ||
+        state.chatStickyBottom ||
+        (chatInput && document.activeElement === chatInput) ||
+        isChatNearBottom(msgList, 100)
+      );
+
+      if (!isMobile || !shell.classList.contains('chat-open')) {
         shell.style.top = '';
         shell.style.height = '';
+        if (hasUnreadAnchor && state.activeChatPeerId) {
+          scrollChatToFirstUnread(state.chatPendingUnreadMsgId, false);
+        } else if (shouldKeepBottom && state.activeChatPeerId) {
+          scrollChatToBottom(false);
+        }
         return;
       }
-      const vv = window.visualViewport;
-      shell.style.top = `${vv.offsetTop}px`;
-      shell.style.height = `${vv.height}px`;
+
+      if (window.visualViewport) {
+        const vv = window.visualViewport;
+        shell.style.top = `${vv.offsetTop}px`;
+        shell.style.height = `${vv.height}px`;
+      } else {
+        shell.style.top = '0px';
+        shell.style.height = `${window.innerHeight}px`;
+      }
+
+      if (hasUnreadAnchor) {
+        scrollChatToFirstUnread(state.chatPendingUnreadMsgId, false);
+      } else if (shouldKeepBottom) {
+        scrollChatToBottom(false);
+      }
     }
 
     function renderChatMediaPreview() {
@@ -7665,6 +7857,7 @@
         `;
         box.classList.remove('hidden');
         autoResizeChatInput();
+        if (state.chatStickyBottom) scrollChatToBottom(false);
         return;
       }
 
@@ -7682,6 +7875,7 @@
       `;
       box.classList.remove('hidden');
       autoResizeChatInput();
+      if (state.chatStickyBottom) scrollChatToBottom(false);
     }
 
     function renderChatsView(scrollToBottom = false) {
@@ -7747,7 +7941,9 @@
         .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
 
       const msgList = document.getElementById('chat-messages-list');
-      const wasNearBottom = (msgList.scrollHeight - msgList.scrollTop - msgList.clientHeight) < 90;
+      const wasNearBottom = isChatNearBottom(msgList, 90);
+      const hasUnreadAnchor = Boolean(state.chatPendingUnreadMsgId && !scrollToBottom);
+      const shouldScrollBottom = !hasUnreadAnchor && Boolean(scrollToBottom || state.chatForceScrollBottom || wasNearBottom);
 
       if (!convMsgs.length) {
         msgList.innerHTML = `<div class="empty-state" style="margin:auto;"><h3>Начните диалог с @${escapeHtml(peer.login)}</h3><p>Отправьте сообщение или медиафайл — после этого чат сохранится в списке.</p></div>`;
@@ -7867,7 +8063,12 @@
             isEditingThis ? 'is-editing' : ''
           ].filter(Boolean).join(' ');
 
+          const unreadDividerHtml = (state.chatUnreadDividerMsgId && m.message_id === state.chatUnreadDividerMsgId)
+            ? `<div class="chat-unread-divider js-chat-unread-divider"><span>Непрочитанные сообщения</span></div>`
+            : '';
+
           return `
+            ${unreadDividerHtml}
             <div class="chat-msg-row ${isMe ? 'chat-msg-row--me' : 'chat-msg-row--peer'}">
               <div class="chat-bubble-wrap">
                 <div class="${bubbleClasses}" data-message-id="${escapeHtml(m.message_id)}" data-is-me="${isMe ? '1' : '0'}">${replyQuoteHtml}${mediaHtml}${textHtml}</div>
@@ -7879,12 +8080,27 @@
         }).join('');
       }
 
-      if (scrollToBottom || wasNearBottom) {
-        msgList.scrollTop = msgList.scrollHeight;
+      renderChatMediaPreview();
+      syncChatsMobileViewport(shouldScrollBottom);
+
+      if (hasUnreadAnchor) {
+        scrollChatToFirstUnread(state.chatPendingUnreadMsgId, true);
+      } else if (shouldScrollBottom) {
+        scrollChatToBottom(Boolean(scrollToBottom || state.chatForceScrollBottom));
       }
 
-      renderChatMediaPreview();
-      syncChatsMobileViewport();
+      msgList.querySelectorAll('img').forEach(img => {
+        if (!img.complete) {
+          img.addEventListener('load', () => {
+            if (state.chatPendingUnreadMsgId) {
+              scrollChatToFirstUnread(state.chatPendingUnreadMsgId, false);
+            } else if (state.chatStickyBottom || state.chatForceScrollBottom) {
+              scrollChatToBottom(false);
+            }
+          }, { once: true });
+        }
+      });
+
       updateChatBadges();
     }
 
@@ -7908,18 +8124,39 @@
             ? res.unread_chat_count
             : state.messages.filter(m => m.receiver_id === uid && !m.read_at).length;
 
-          // Если чат с собеседником сейчас открыт и пришли новые сообщения — отмечаем прочитанными
+          // Если чат с собеседником сейчас открыт — сначала фиксируем первое непрочитанное, потом отмечаем прочитанными
           if (state.activeRoute === 'chats' && state.activeChatPeerId && !document.hidden) {
-            const hasUnreadFromActive = state.messages.some(
-              m => m.sender_id === state.activeChatPeerId && m.receiver_id === uid && !m.read_at
-            );
-            if (hasUnreadFromActive) {
+            const unreadFromActive = state.messages
+              .filter(m => m.sender_id === state.activeChatPeerId && m.receiver_id === uid && !m.read_at)
+              .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+
+            if (state.chatAwaitingUnreadCheck) {
+              if (unreadFromActive.length) {
+                state.chatUnreadDividerMsgId = unreadFromActive[0].message_id;
+                state.chatPendingUnreadMsgId = unreadFromActive[0].message_id;
+                state.chatForceScrollBottom = false;
+                state.chatStickyBottom = false;
+              }
+              state.chatAwaitingUnreadCheck = false;
+            }
+
+            if (unreadFromActive.length) {
               markChatRead(state.activeChatPeerId);
             }
           }
 
           if (state.activeRoute === 'chats') {
-            renderChatsView(state.messages.length > prevCount);
+            if (state.chatPendingUnreadMsgId) {
+              renderChatsView(false);
+              scrollChatToFirstUnread(state.chatPendingUnreadMsgId, true);
+            } else {
+              const mustScroll = state.chatForceScrollBottom || (state.messages.length > prevCount && state.chatStickyBottom);
+              renderChatsView(mustScroll);
+              if (state.chatForceScrollBottom) {
+                state.chatForceScrollBottom = false;
+                scrollChatToBottom(true);
+              }
+            }
           }
           updateChatBadges();
         }
@@ -7948,7 +8185,7 @@
         state.unreadChatCount = state.messages.filter(m => m.receiver_id === meId && !m.read_at).length;
         state.unreadChatCounts[meId] = state.unreadChatCount;
         updateChatBadges();
-        if (state.activeRoute === 'chats') renderChatsView(false);
+        if (state.activeRoute === 'chats') renderChatsView(state.chatForceScrollBottom);
 
         try {
           await apiPost({
@@ -7965,9 +8202,20 @@
       if (!state.currentUser || !peerId || peerId === state.currentUser.user_id) return;
       closeModal('post-modal');
       closeModal('follow-list-modal');
+      const meId = state.currentUser.user_id;
+      const unreadIncoming = state.messages
+        .filter(m => m.sender_id === peerId && m.receiver_id === meId && !m.read_at)
+        .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+      const firstUnread = unreadIncoming[0] || null;
+
       state.activeRoute = 'chats';
       state.activeChatPeerId = peerId;
       state.chatPendingMedia = null;
+      state.chatUnreadDividerMsgId = firstUnread ? firstUnread.message_id : null;
+      state.chatPendingUnreadMsgId = firstUnread ? firstUnread.message_id : null;
+      state.chatAwaitingUnreadCheck = !firstUnread;
+      state.chatForceScrollBottom = !firstUnread;
+      state.chatStickyBottom = !firstUnread;
       cancelEditChatMessage(false);
       cancelReplyChatMessage(false);
       stopVoicePlayback();
@@ -7976,11 +8224,18 @@
       if (input) input.value = '';
 
       renderCurrentView();
-      renderChatsView(true);
       markChatRead(peerId);
       loadChatsData(false);
-      if (window.innerWidth > 767 && input) input.focus();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (firstUnread) {
+        scrollChatToFirstUnread(firstUnread.message_id, true);
+      } else {
+        scrollChatToBottom(true);
+      }
+      if (window.innerWidth > 767 && input) {
+        input.focus();
+      } else {
+        ensureAntiPtrScrollCushion();
+      }
     }
 
     async function handleChatMediaFile(file) {
@@ -8098,6 +8353,9 @@
 
       if (input) input.value = '';
       state.chatPendingMedia = null;
+      state.chatUnreadDividerMsgId = null;
+      state.chatPendingUnreadMsgId = null;
+      state.chatStickyBottom = true;
       cancelReplyChatMessage(false);
       stopVoicePreviewPlayback();
       state.isSendingChat = true;
@@ -8274,6 +8532,7 @@
 
       document.getElementById('app-shell').classList.add('hidden');
       document.getElementById('auth-view').classList.remove('hidden');
+      requestAnimationFrame(ensureAntiPtrScrollCushion);
     }
 
     function showMainApp() {
@@ -8282,6 +8541,7 @@
       document.getElementById('app-shell').classList.remove('hidden');
       updateNavAccountUI();
       setupRealtimeChats();
+      requestAnimationFrame(ensureAntiPtrScrollCushion);
 
       if (state.feedPostIds.length || loadCache()) renderCurrentView();
       else renderSkeletons();
@@ -8388,11 +8648,16 @@
             loadNotificationsData();
           }
           if (route === 'chats') {
-            if (window.innerWidth <= 767) state.activeChatPeerId = null;
+            if (window.innerWidth <= 767) {
+              state.activeChatPeerId = null;
+            } else if (state.activeChatPeerId) {
+              state.chatForceScrollBottom = true;
+              state.chatStickyBottom = true;
+            }
             loadChatsData(false);
           }
           renderCurrentView();
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+          scrollPageToTop(true);
         });
       });
 
@@ -8518,7 +8783,7 @@
           closeModal('create-modal');
           state.activeRoute = 'feed';
           renderCurrentView();
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+          scrollPageToTop(true);
           showToast('Публикация добавлена');
         } catch (err) {
           showToast(err.message);
@@ -8770,7 +9035,7 @@
           state.activeRoute = 'search';
           loadUsersForSearch(false);
           renderCurrentView();
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+          scrollPageToTop(true);
           return;
         }
 
@@ -9188,7 +9453,7 @@
         state.activeRoute = 'search';
         loadUsersForSearch(false);
         renderCurrentView();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        scrollPageToTop(true);
       });
       document.getElementById('profile-followed-by').addEventListener('click', () => {
         if (state.viewingProfileId) openFollowListModal(state.viewingProfileId, 'followers');
@@ -9255,11 +9520,15 @@
       document.getElementById('chat-mobile-back-btn').addEventListener('click', () => {
         state.activeChatPeerId = null;
         state.chatPendingMedia = null;
+        state.chatUnreadDividerMsgId = null;
+        state.chatPendingUnreadMsgId = null;
+        state.chatAwaitingUnreadCheck = false;
         cancelEditChatMessage(false);
         cancelReplyChatMessage(false);
         stopVoicePlayback();
         setChatSendMode('send', false);
         renderChatsView(false);
+        updateChatBodyScrollLock();
       });
       document.getElementById('chat-header-peer').addEventListener('click', () => {
         const uid = document.getElementById('chat-header-peer').dataset.userId;
@@ -9354,8 +9623,212 @@
         document.getElementById('chat-message-form').requestSubmit();
       });
 
+      // Глобальная блокировка системной чёрной плашки pull-to-refresh («Обновление...») по всему приложению
+      // + тихое обновление ленты/разделов внутри программы без перезагрузки и без чёрной плашки
+      {
+        const INNER_SCROLL_SELECTOR = '#chat-messages-list, #chats-thread-list, #chat-message-input, .post-modal-scroll, .accounts-list, .follow-list, .share-users-list, .modal-card, .mention-dropdown, textarea';
+        let ptrActive = false;
+        let ptrStartX = 0;
+        let ptrStartY = 0;
+        let ptrLastX = 0;
+        let ptrLastY = 0;
+        let ptrScrollEl = null;
+        let ptrPulledDist = 0;
+        let ptrCanSilentRefresh = false;
+        let ptrLastSilentRefreshAt = 0;
+        let cushionTimer = null;
+
+        const hasOpenOverlayModal = () => !!document.querySelector('.modal-backdrop:not(.hidden)');
+        const isMobileChatFullscreen = () => {
+          const shell = document.getElementById('chats-view');
+          return Boolean(window.innerWidth <= 767 && shell && !shell.classList.contains('hidden') && shell.classList.contains('chat-open'));
+        };
+
+        window.addEventListener('scroll', () => {
+          if (!isTouchMobilePtrEnv()) return;
+          const minY = getMinRootScrollY();
+          if (window.scrollY < minY) {
+            if (cushionTimer) clearTimeout(cushionTimer);
+            cushionTimer = setTimeout(() => {
+              cushionTimer = null;
+              ensureAntiPtrScrollCushion();
+            }, 35);
+          }
+        }, { passive: true });
+
+        document.addEventListener('touchstart', e => {
+          if (!isTouchMobilePtrEnv() || e.touches.length !== 1) {
+            ptrActive = false;
+            return;
+          }
+          if (e.target.closest('#chat-send-btn')) {
+            ptrActive = false;
+            return;
+          }
+          ensureAntiPtrScrollCushion();
+          const t = e.touches[0];
+          ptrActive = true;
+          ptrStartX = t.clientX;
+          ptrStartY = t.clientY;
+          ptrLastX = t.clientX;
+          ptrLastY = t.clientY;
+          ptrPulledDist = 0;
+          ptrScrollEl = e.target.closest(INNER_SCROLL_SELECTOR);
+
+          const modalOpen = hasOpenOverlayModal();
+          const chatOpen = isMobileChatFullscreen();
+          const minY = getMinRootScrollY();
+          if (modalOpen || chatOpen || !state.currentUser || state.isAddingAccount) {
+            ptrCanSilentRefresh = false;
+          } else if (ptrScrollEl && ptrScrollEl.id === 'chats-thread-list') {
+            ptrCanSilentRefresh = ptrScrollEl.scrollTop <= 1;
+          } else if (!ptrScrollEl) {
+            ptrCanSilentRefresh = window.scrollY <= minY + 6;
+          } else {
+            ptrCanSilentRefresh = false;
+          }
+        }, { passive: true });
+
+        document.addEventListener('touchmove', e => {
+          if (!ptrActive || e.touches.length !== 1) return;
+          const t = e.touches[0];
+          const curX = t.clientX;
+          const curY = t.clientY;
+          const stepX = curX - ptrLastX;
+          const stepY = curY - ptrLastY;
+          const totalX = curX - ptrStartX;
+          const totalY = curY - ptrStartY;
+          ptrLastX = curX;
+          ptrLastY = curY;
+
+          // Не мешаем горизонтальным свайпам (карусель фото и т.д.)
+          if (Math.abs(totalX) > Math.abs(totalY) && Math.abs(stepX) >= Math.abs(stepY)) return;
+
+          const modalOpen = hasOpenOverlayModal();
+          const chatOpen = isMobileChatFullscreen();
+
+          if (modalOpen || chatOpen) {
+            if (!ptrScrollEl) {
+              e.preventDefault();
+              return;
+            }
+            const atTop = ptrScrollEl.scrollTop <= 0;
+            const atBottom = (ptrScrollEl.scrollTop + ptrScrollEl.clientHeight) >= (ptrScrollEl.scrollHeight - 1);
+            const noOverflow = ptrScrollEl.scrollHeight <= ptrScrollEl.clientHeight;
+            if (noOverflow) {
+              e.preventDefault();
+              return;
+            }
+            if (stepY > 0 && atTop) {
+              e.preventDefault();
+              return;
+            }
+            if (stepY < 0 && atBottom) {
+              e.preventDefault();
+              return;
+            }
+            return;
+          }
+
+          if (ptrScrollEl) {
+            if (stepY > 0 && ptrScrollEl.scrollTop <= 0) {
+              e.preventDefault();
+              if (ptrCanSilentRefresh) {
+                ptrPulledDist = Math.max(0, ptrPulledDist + stepY);
+              }
+            } else if (stepY < 0 && ptrPulledDist > 0) {
+              ptrPulledDist = Math.max(0, ptrPulledDist + stepY);
+            }
+            return;
+          }
+
+          const minY = getMinRootScrollY();
+          if (stepY > 0 && window.scrollY <= minY + 4) {
+            e.preventDefault();
+            if (ptrCanSilentRefresh) {
+              ptrPulledDist = Math.max(0, ptrPulledDist + stepY);
+            }
+          } else if (stepY < 0 && ptrPulledDist > 0) {
+            ptrPulledDist = Math.max(0, ptrPulledDist + stepY);
+          }
+        }, { passive: false });
+
+        const finishPtrTouch = () => {
+          if (ptrActive && ptrCanSilentRefresh && ptrPulledDist >= 72) {
+            const now = Date.now();
+            if (now - ptrLastSilentRefreshAt > 2500 && state.currentUser && state.pendingMutations === 0) {
+              ptrLastSilentRefreshAt = now;
+              if (state.activeRoute === 'feed') {
+                syncFeedTop(false);
+              } else if (state.activeRoute === 'chats' && !state.activeChatPeerId) {
+                loadChatsData(true);
+              } else if (state.activeRoute === 'notifications') {
+                loadNotificationsData();
+              } else if (state.activeRoute === 'search') {
+                loadUsersForSearch(false);
+              } else if (state.activeRoute === 'profile' && state.viewingProfileId) {
+                loadProfileData(state.viewingProfileId, true);
+              }
+            }
+          }
+          ptrActive = false;
+          ptrPulledDist = 0;
+          ptrCanSilentRefresh = false;
+          ptrScrollEl = null;
+          setTimeout(ensureAntiPtrScrollCushion, 60);
+        };
+
+        document.addEventListener('touchend', finishPtrTouch, { passive: true });
+        document.addEventListener('touchcancel', finishPtrTouch, { passive: true });
+      }
+
+      const chatMessagesEl = document.getElementById('chat-messages-list');
       const chatInput = document.getElementById('chat-message-input');
-      chatInput.addEventListener('input', autoResizeChatInput);
+
+      if (chatMessagesEl) {
+        const releaseUnreadAnchorOnUserScroll = () => {
+          if (state.chatPendingUnreadMsgId) state.chatPendingUnreadMsgId = null;
+        };
+        chatMessagesEl.addEventListener('touchstart', releaseUnreadAnchorOnUserScroll, { passive: true });
+        chatMessagesEl.addEventListener('wheel', releaseUnreadAnchorOnUserScroll, { passive: true });
+
+        chatMessagesEl.addEventListener('scroll', () => {
+          const nearBottom = isChatNearBottom(chatMessagesEl, 80);
+          state.chatStickyBottom = nearBottom;
+          if (nearBottom) {
+            state.chatPendingUnreadMsgId = null;
+          } else {
+            state.chatForceScrollBottom = false;
+          }
+        }, { passive: true });
+
+        if (typeof ResizeObserver !== 'undefined') {
+          let prevChatListHeight = chatMessagesEl.clientHeight;
+          const chatResizeObs = new ResizeObserver(() => {
+            const newHeight = chatMessagesEl.clientHeight;
+            if (newHeight > 0 && state.activeRoute === 'chats' && state.activeChatPeerId) {
+              if (state.chatPendingUnreadMsgId && document.activeElement !== chatInput) {
+                scrollChatToFirstUnread(state.chatPendingUnreadMsgId, false);
+              } else if (state.chatForceScrollBottom || state.chatStickyBottom || document.activeElement === chatInput) {
+                chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+              } else if (prevChatListHeight > 0 && newHeight < prevChatListHeight) {
+                chatMessagesEl.scrollTop += (prevChatListHeight - newHeight);
+              }
+            }
+            if (newHeight > 0) prevChatListHeight = newHeight;
+          });
+          chatResizeObs.observe(chatMessagesEl);
+        }
+      }
+
+      chatInput.addEventListener('input', () => {
+        autoResizeChatInput();
+        if (state.activeRoute === 'chats' && state.activeChatPeerId) {
+          if (state.chatStickyBottom || isChatNearBottom(chatMessagesEl, 140)) {
+            scrollChatToBottom(false);
+          }
+        }
+      });
       chatInput.addEventListener('keydown', e => {
         if (e.key === 'Escape' && state.editingMessageId) {
           e.preventDefault();
@@ -9374,12 +9847,16 @@
         }
       });
       chatInput.addEventListener('focus', () => {
-        syncChatsMobileViewport();
-        setTimeout(syncChatsMobileViewport, 150);
-        setTimeout(syncChatsMobileViewport, 320);
+        state.chatPendingUnreadMsgId = null;
+        state.chatStickyBottom = true;
+        syncChatsMobileViewport(true);
+        scrollChatToBottom(true);
+        setTimeout(() => syncChatsMobileViewport(true), 120);
+        setTimeout(() => syncChatsMobileViewport(true), 280);
+        setTimeout(() => syncChatsMobileViewport(true), 460);
       });
       chatInput.addEventListener('blur', () => {
-        setTimeout(syncChatsMobileViewport, 180);
+        setTimeout(() => syncChatsMobileViewport(false), 180);
       });
       document.getElementById('chat-message-form').addEventListener('submit', e => {
         e.preventDefault();
