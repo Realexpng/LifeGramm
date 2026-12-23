@@ -360,6 +360,28 @@
       margin-bottom: 20px;
       overflow: hidden;
     }
+    .post-repost-bar {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 14px 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .post-repost-bar svg {
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+    .post-repost-author {
+      color: var(--text-main);
+      cursor: pointer;
+    }
+    .post-repost-author:hover { opacity: 0.72; }
+    .post-repost-time {
+      font-weight: 400;
+      color: var(--text-muted);
+    }
     .post-header {
       display: flex;
       align-items: center;
@@ -564,6 +586,9 @@
     .action-icon-btn:hover { opacity: 0.68; }
     .action-icon-btn.liked { color: var(--danger); animation: likePop 0.28s ease; }
     .action-icon-btn.liked:hover { opacity: 1; }
+    .action-icon-btn.reposted { color: var(--accent); animation: likePop 0.28s ease; }
+    .action-icon-btn.reposted:hover { opacity: 1; }
+    .action-icon-btn.reposted .action-count { color: var(--accent); }
     .action-count { font-size: 13.5px; font-weight: 600; color: var(--text-main); }
     @keyframes likePop {
       0% { transform: scale(1); }
@@ -661,6 +686,7 @@
     .notif-type-badge--like { background: var(--danger); }
     .notif-type-badge--mention { background: var(--accent); }
     .notif-type-badge--follow { background: #10b981; }
+    .notif-type-badge--repost { background: var(--accent); }
     .notif-body { flex: 1; min-width: 0; font-size: 13.5px; }
     .notif-snippet { color: var(--text-muted); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
     .notif-time { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
@@ -1035,18 +1061,44 @@
     }
     .btn-follow.following:hover { background: #e2e2e2; }
     .btn-follow--sm { padding: 6px 12px; font-size: 12.5px; border-radius: var(--radius-sm); flex-shrink: 0; white-space: nowrap; }
-    .profile-tabs { display: flex; justify-content: center; margin-bottom: 16px; }
-    .profile-tab-label {
+    .profile-tabs {
+      display: flex;
+      justify-content: center;
+      gap: 44px;
+      margin-bottom: 16px;
+    }
+    .profile-tab-btn {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 6px;
-      padding: 14px 0;
-      border-top: 1px solid var(--text-main);
+      padding: 14px 6px;
+      border-top: 1.5px solid transparent;
       margin-top: -1px;
       font-size: 12px;
       font-weight: 600;
-      letter-spacing: 1px;
+      letter-spacing: 0.9px;
       text-transform: uppercase;
+      color: var(--text-muted);
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .profile-tab-btn:hover { color: var(--text-main); }
+    .profile-tab-btn.active {
+      color: var(--text-main);
+      border-top-color: var(--text-main);
+    }
+    .profile-tab-count {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #efefef;
+      color: var(--text-muted);
+      letter-spacing: 0;
+    }
+    .profile-tab-btn.active .profile-tab-count {
+      background: #e5e5e5;
+      color: var(--text-main);
     }
     .profile-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
     .grid-tile {
@@ -3048,10 +3100,15 @@
         </div>
 
         <div class="profile-tabs">
-          <div class="profile-tab-label">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          <button type="button" id="profile-tab-posts" class="profile-tab-btn active js-profile-tab" data-tab="posts">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
             <span>Публикации</span>
-          </div>
+          </button>
+          <button type="button" id="profile-tab-reposts" class="profile-tab-btn js-profile-tab" data-tab="reposts">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 14.2V10a3.5 3.5 0 0 1 3.5-3.5h7.2"/><path d="M13.2 3.5L16.2 6.5L13.2 9.5"/><path d="M18.5 9.8V14a3.5 3.5 0 0 1-3.5 3.5H7.8"/><path d="M10.8 14.5L7.8 17.5L10.8 20.5"/></svg>
+            <span>Репосты</span>
+            <span id="profile-reposts-tab-count" class="profile-tab-count hidden">0</span>
+          </button>
         </div>
 
         <div id="profile-grid" class="profile-grid"></div>
@@ -3065,7 +3122,7 @@
           </button>
           <div class="profile-feed-heading js-profile-feed-go-profile">
             <div id="profile-feed-login" class="profile-feed-login"></div>
-            <div class="profile-feed-sub">Публикации</div>
+            <div id="profile-feed-sub" class="profile-feed-sub">Публикации</div>
           </div>
         </div>
         <div id="profile-feed-list"></div>
@@ -3451,6 +3508,8 @@
       heartOutline: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.3c-.44 0-.86-.16-1.2-.44C7.05 16.65 3.15 13.2 3.15 8.85 3.15 5.95 5.42 3.8 8.22 3.8c1.66 0 3.14.82 3.78 2.08.64-1.26 2.12-2.08 3.78-2.08 2.8 0 5.07 2.15 5.07 5.05 0 4.35-3.9 7.8-7.65 11.01-.34.28-.76.44-1.2.44Z"/></svg>',
       heartFilled: '<svg width="24" height="24" viewBox="0 0 24 24" fill="#ed4956" stroke="#ed4956" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.3c-.44 0-.86-.16-1.2-.44C7.05 16.65 3.15 13.2 3.15 8.85 3.15 5.95 5.42 3.8 8.22 3.8c1.66 0 3.14.82 3.78 2.08.64-1.26 2.12-2.08 3.78-2.08 2.8 0 5.07 2.15 5.07 5.05 0 4.35-3.9 7.8-7.65 11.01-.34.28-.76.44-1.2.44Z"/></svg>',
       comment: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.73 15.77A8.6 8.6 0 1 0 15.77 19.73l3.08.82c1.3.35 2.05-.4 1.7-1.7l-.82-3.08Z"/></svg>',
+      repost: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 14.2V10a3.5 3.5 0 0 1 3.5-3.5h7.2"/><path d="M13.2 3.5L16.2 6.5L13.2 9.5"/><path d="M18.5 9.8V14a3.5 3.5 0 0 1-3.5 3.5H7.8"/><path d="M10.8 14.5L7.8 17.5L10.8 20.5"/></svg>',
+      repostMini: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 14.2V10a3.5 3.5 0 0 1 3.5-3.5h7.2"/><path d="M13.2 3.5L16.2 6.5L13.2 9.5"/><path d="M18.5 9.8V14a3.5 3.5 0 0 1-3.5 3.5H7.8"/><path d="M10.8 14.5L7.8 17.5L10.8 20.5"/></svg>',
       share: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 4.6h14.4c1.35 0 2.08 1.45 1.35 2.58l-7.55 11.65c-.72 1.12-2.42.84-2.74-.45l-1.52-6.28-4.8-4.78C2.68 6.26 3.32 4.6 4.6 4.6Z"/><path d="M8.54 12.1L14.2 9.2"/></svg>',
       more: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
       thumbUp: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>',
@@ -3520,7 +3579,9 @@
       liveChatSeenKeys: new Set(),
       activeRoute: 'feed',
       viewingProfileId: null,
+      profileTab: 'posts',
       profileFeedUserId: null,
+      profileFeedMode: 'posts',
       profileFeedTargetPostId: null,
       profileSavedScrollY: 0,
       previousRoute: 'feed',
@@ -3738,6 +3799,77 @@
       if (Array.isArray(post.image_urls) && post.image_urls.length) return post.image_urls;
       if (post.image_url) return [post.image_url];
       return [];
+    }
+
+    function getPostRepostEvents(post) {
+      if (!post) return [];
+      if (Array.isArray(post.repost_events)) return post.repost_events.filter(e => e && e.user_id);
+      if (Array.isArray(post.like_events)) {
+        return post.like_events
+          .filter(e => e && e.type === 'repost' && e.user_id)
+          .map(e => ({ user_id: String(e.user_id), created_at: String(e.created_at || post.created_at || '') }));
+      }
+      return [];
+    }
+
+    function getPostRepostedBy(post) {
+      if (!post) return [];
+      if (Array.isArray(post.reposted_by)) return post.reposted_by;
+      return getPostRepostEvents(post).map(e => e.user_id);
+    }
+
+    function getUserRepostTime(post, uid) {
+      if (!post || !uid) return 0;
+      const ev = getPostRepostEvents(post).find(e => e.user_id === uid);
+      if (!ev) return 0;
+      return new Date(ev.created_at || post.created_at || 0).getTime() || 0;
+    }
+
+    function isPostVisibleInFeed(post, allowedAuthors) {
+      if (!post || !allowedAuthors) return false;
+      if (allowedAuthors.has(post.user_id)) return true;
+      return getPostRepostEvents(post).some(e => allowedAuthors.has(e.user_id));
+    }
+
+    function getPostFeedActivity(post, allowedAuthors) {
+      const repostsByAllowed = getPostRepostEvents(post)
+        .filter(e => allowedAuthors && allowedAuthors.has(e.user_id))
+        .sort((a, b) => (new Date(b.created_at || 0).getTime() || 0) - (new Date(a.created_at || 0).getTime() || 0));
+      const ownTs = (allowedAuthors && allowedAuthors.has(post.user_id))
+        ? (new Date(post.created_at || 0).getTime() || 0)
+        : 0;
+      const latestRepost = repostsByAllowed[0] || null;
+      const repostTs = latestRepost ? (new Date(latestRepost.created_at || post.created_at || 0).getTime() || 0) : 0;
+      return {
+        sortTs: Math.max(ownTs, repostTs),
+        repostsByAllowed,
+        latestRepost
+      };
+    }
+
+    function buildRepostBannerHtml(repostsList, myUid) {
+      if (!Array.isArray(repostsList) || !repostsList.length) return '';
+      const first = repostsList[0];
+      const reposter = getUserById(first.user_id);
+      const isMe = myUid && first.user_id === myUid;
+      const timeTxt = formatRelativeTime(first.created_at);
+      let labelHtml = '';
+      if (repostsList.length === 1) {
+        labelHtml = isMe
+          ? `Вы репостнули`
+          : `Репостнул(а) <span class="post-repost-author js-open-profile" data-user-id="${escapeHtml(first.user_id)}">${escapeHtml(reposter.login)}</span>`;
+      } else {
+        const rest = repostsList.length - 1;
+        labelHtml = isMe
+          ? `Вы и ещё ${rest} репостнули`
+          : `Репостнули <span class="post-repost-author js-open-profile" data-user-id="${escapeHtml(first.user_id)}">${escapeHtml(reposter.login)}</span> и ещё ${rest}`;
+      }
+      return `
+        <div class="post-repost-bar">
+          ${SVG.repostMini}
+          <span>${labelHtml}${timeTxt ? ` <span class="post-repost-time">· ${escapeHtml(timeTxt)}</span>` : ''}</span>
+        </div>
+      `;
     }
 
     function mergePosts(incoming) {
@@ -4070,6 +4202,24 @@
       const urls = Array.isArray(r.image_urls)
         ? r.image_urls.map(String).filter(Boolean)
         : (r.image_url ? [String(r.image_url)] : []);
+      const rawEvents = Array.isArray(r.like_events) ? r.like_events.filter(Boolean) : [];
+      const likeEvents = rawEvents.filter(ev => ev.type !== 'repost');
+
+      const repostMap = new Map();
+      const ingestRepost = ev => {
+        if (!ev || !ev.user_id) return;
+        const uid = String(ev.user_id);
+        const ts = String(ev.created_at || r.created_at || '');
+        const prev = repostMap.get(uid);
+        if (!prev || (new Date(ts).getTime() || 0) >= (new Date(prev.created_at).getTime() || 0)) {
+          repostMap.set(uid, { user_id: uid, created_at: ts });
+        }
+      };
+      rawEvents.filter(ev => ev.type === 'repost').forEach(ingestRepost);
+      if (Array.isArray(r.repost_events)) r.repost_events.forEach(ingestRepost);
+      const repostEvents = Array.from(repostMap.values())
+        .sort((a, b) => (new Date(b.created_at || 0).getTime() || 0) - (new Date(a.created_at || 0).getTime() || 0));
+
       return {
         post_id: String(r.post_id || ''),
         user_id: String(r.user_id || ''),
@@ -4078,7 +4228,9 @@
         caption: String(r.caption || ''),
         base_likes: Number(r.base_likes) || 50,
         liked_by: Array.isArray(r.liked_by) ? r.liked_by.map(String) : [],
-        like_events: Array.isArray(r.like_events) ? r.like_events : [],
+        like_events: likeEvents,
+        repost_events: repostEvents,
+        reposted_by: repostEvents.map(e => e.user_id),
         created_at: String(r.created_at || '')
       };
     }
@@ -4189,25 +4341,42 @@
         }
 
         if (post.user_id !== user.user_id) continue;
-        const likedBy = Array.isArray(post.liked_by) ? post.liked_by : [];
-        if (!likedBy.length) continue;
 
-        const eventMap = {};
-        const likeEvents = Array.isArray(post.like_events) ? post.like_events : [];
-        for (let e = 0; e < likeEvents.length; e++) {
-          if (likeEvents[e] && likeEvents[e].user_id) {
-            eventMap[likeEvents[e].user_id] = likeEvents[e].created_at || '';
+        const likedBy = Array.isArray(post.liked_by) ? post.liked_by : [];
+        if (likedBy.length) {
+          const eventMap = {};
+          const likeEvents = Array.isArray(post.like_events) ? post.like_events : [];
+          for (let e = 0; e < likeEvents.length; e++) {
+            if (likeEvents[e] && likeEvents[e].type !== 'repost' && likeEvents[e].user_id) {
+              eventMap[likeEvents[e].user_id] = likeEvents[e].created_at || '';
+            }
+          }
+
+          for (let l = 0; l < likedBy.length; l++) {
+            const likerId = String(likedBy[l] || '');
+            if (!likerId || likerId === user.user_id) continue;
+            items.push({
+              id: 'like_' + post.post_id + '_' + likerId,
+              type: 'like',
+              actor_id: likerId,
+              created_at: eventMap[likerId] || post.created_at || '',
+              comment: null,
+              post_id: post.post_id,
+              post_thumb: post.image_url || ''
+            });
           }
         }
 
-        for (let l = 0; l < likedBy.length; l++) {
-          const likerId = String(likedBy[l] || '');
-          if (!likerId || likerId === user.user_id) continue;
+        const repostEvents = getPostRepostEvents(post);
+        for (let r = 0; r < repostEvents.length; r++) {
+          const rep = repostEvents[r];
+          const repUid = String(rep.user_id || '');
+          if (!repUid || repUid === user.user_id) continue;
           items.push({
-            id: 'like_' + post.post_id + '_' + likerId,
-            type: 'like',
-            actor_id: likerId,
-            created_at: eventMap[likerId] || post.created_at || '',
+            id: 'repost_' + post.post_id + '_' + repUid,
+            type: 'repost',
+            actor_id: repUid,
+            created_at: rep.created_at || post.created_at || '',
             comment: null,
             post_id: post.post_id,
             post_thumb: post.image_url || ''
@@ -4254,15 +4423,20 @@
         const targetUid = String(params.target_uid || '').trim();
         const [userRes, postsRes, followsRes] = await Promise.all([
           sb.from('users').select(USER_PUBLIC_COLS).eq('user_id', targetUid).maybeSingle(),
-          sb.from('posts').select('*').eq('user_id', targetUid).order('created_at', { ascending: false }),
+          sb.from('posts').select('*').order('created_at', { ascending: false }),
           sb.from('follows').select('*')
         ]);
         if (userRes.error) throw new Error(userRes.error.message);
         if (postsRes.error) throw new Error(postsRes.error.message);
         if (followsRes.error) throw new Error(followsRes.error.message);
 
-        const posts = (postsRes.data || []).map(normalizePostRow);
-        const postIds = posts.map(p => p.post_id);
+        const allPosts = (postsRes.data || []).map(normalizePostRow);
+        const ownPosts = allPosts.filter(p => p && p.user_id === targetUid);
+        const repostedPosts = allPosts
+          .filter(p => p && getPostRepostedBy(p).includes(targetUid))
+          .sort((a, b) => getUserRepostTime(b, targetUid) - getUserRepostTime(a, targetUid));
+
+        const postIds = Array.from(new Set([...ownPosts, ...repostedPosts].map(p => p.post_id)));
         let comments = [];
         if (postIds.length) {
           const cRes = await sb.from('comments').select('*').in('post_id', postIds).order('created_at', { ascending: true });
@@ -4273,8 +4447,9 @@
         return {
           status: 'ok',
           user: normalizeUserRow(userRes.data),
-          posts: posts,
-          posts_count: posts.length,
+          posts: ownPosts,
+          reposted_posts: repostedPosts,
+          posts_count: ownPosts.length,
           comments: comments,
           follows: (followsRes.data || []).map(normalizeFollowRow)
         };
@@ -4377,17 +4552,17 @@
       const uidsRaw = String(params.uids || '').trim();
 
       if (offset > 0) {
-        let feedAuthorIds = uid ? [uid] : [];
+        const feedAuthorSet = new Set();
+        if (uid) feedAuthorSet.add(uid);
         if (uid) {
           const fRes = await sb.from('follows').select('following_id').eq('follower_id', uid);
           if (fRes.error) throw new Error(fRes.error.message);
           (fRes.data || []).forEach(r => {
-            if (r && r.following_id) feedAuthorIds.push(String(r.following_id));
+            if (r && r.following_id) feedAuthorSet.add(String(r.following_id));
           });
         }
-        feedAuthorIds = Array.from(new Set(feedAuthorIds));
 
-        if (!feedAuthorIds.length) {
+        if (!feedAuthorSet.size) {
           return {
             status: 'ok',
             posts: [],
@@ -4399,16 +4574,16 @@
           };
         }
 
-        const pageRes = await sb
-          .from('posts')
-          .select('*', { count: 'exact' })
-          .in('user_id', feedAuthorIds)
-          .order('created_at', { ascending: false })
-          .range(offset, offset + limit - 1);
-        if (pageRes.error) throw new Error(pageRes.error.message);
+        const allRes = await sb.from('posts').select('*').order('created_at', { ascending: false });
+        if (allRes.error) throw new Error(allRes.error.message);
 
-        const slicedPosts = (pageRes.data || []).map(normalizePostRow);
-        const totalPosts = typeof pageRes.count === 'number' ? pageRes.count : slicedPosts.length;
+        const eligible = (allRes.data || [])
+          .map(normalizePostRow)
+          .filter(p => isPostVisibleInFeed(p, feedAuthorSet))
+          .sort((a, b) => getPostFeedActivity(b, feedAuthorSet).sortTs - getPostFeedActivity(a, feedAuthorSet).sortTs);
+
+        const totalPosts = eligible.length;
+        const slicedPosts = eligible.slice(offset, offset + limit);
         const hasMore = (offset + slicedPosts.length) < totalPosts;
         const slicedIds = slicedPosts.map(p => p.post_id);
 
@@ -4429,12 +4604,12 @@
         };
       }
 
-      // offset === 0: параллельно забираем пользователей, подписки, метаданные постов, комментарии и непрочитанные
+      // offset === 0: параллельно забираем пользователей, подписки, посты (с репостами), комментарии и непрочитанные
       const uidList = Array.from(new Set([uid, ...uidsRaw.split(',').filter(Boolean)].filter(Boolean)));
       const [usersRes, followsRes, allPostsMetaRes, allCommentsRes, unreadMsgsRes] = await Promise.all([
         sb.from('users').select(USER_PUBLIC_COLS),
         sb.from('follows').select('*'),
-        sb.from('posts').select('post_id, user_id, image_urls, caption, liked_by, like_events, created_at'),
+        sb.from('posts').select('*').order('created_at', { ascending: false }),
         sb.from('comments').select('*').order('created_at', { ascending: true }),
         uidList.length
           ? sb.from('messages').select('receiver_id').in('receiver_id', uidList).is('read_at', null)
@@ -4452,27 +4627,21 @@
       const allPostsMeta = (allPostsMetaRes.data || []).map(normalizePostRow);
       const allComments = (allCommentsRes.data || []).map(normalizeCommentRow);
 
-      // Фильтр ленты: только подписки пользователя + его собственные публикации
+      // Фильтр ленты: публикации и репосты тех, на кого подписан пользователь (+ свои)
       const feedAuthorSet = new Set();
       if (uid) feedAuthorSet.add(uid);
       allFollows.forEach(f => {
         if (f && f.follower_id === uid && f.following_id) feedAuthorSet.add(f.following_id);
       });
-      const feedAuthorIds = Array.from(feedAuthorSet);
 
-      let slicedPosts = [];
-      let totalPosts = 0;
-      if (feedAuthorIds.length) {
-        const pageRes = await sb
-          .from('posts')
-          .select('*', { count: 'exact' })
-          .in('user_id', feedAuthorIds)
-          .order('created_at', { ascending: false })
-          .range(0, limit - 1);
-        if (pageRes.error) throw new Error(pageRes.error.message);
-        slicedPosts = (pageRes.data || []).map(normalizePostRow);
-        totalPosts = typeof pageRes.count === 'number' ? pageRes.count : slicedPosts.length;
-      }
+      const eligibleFeed = feedAuthorSet.size
+        ? allPostsMeta
+            .filter(p => isPostVisibleInFeed(p, feedAuthorSet))
+            .sort((a, b) => getPostFeedActivity(b, feedAuthorSet).sortTs - getPostFeedActivity(a, feedAuthorSet).sortTs)
+        : [];
+
+      const totalPosts = eligibleFeed.length;
+      const slicedPosts = eligibleFeed.slice(0, limit);
       const hasMore = slicedPosts.length < totalPosts;
       const slicedIds = slicedPosts.map(p => p.post_id);
 
@@ -4660,20 +4829,61 @@
         if (!data) throw new Error('Публикация не найдена');
 
         let likedBy = Array.isArray(data.liked_by) ? data.liked_by.map(String) : [];
-        let likeEvents = Array.isArray(data.like_events) ? data.like_events.filter(Boolean) : [];
+        const rawEvents = Array.isArray(data.like_events) ? data.like_events.filter(Boolean) : [];
+        const repostItems = rawEvents.filter(ev => ev.type === 'repost');
+        let likeItems = rawEvents.filter(ev => ev.type !== 'repost');
+
         const has = likedBy.includes(userId);
         const next = typeof desired === 'boolean' ? desired : !has;
 
         likedBy = likedBy.filter(id => id !== userId);
-        likeEvents = likeEvents.filter(ev => ev && String(ev.user_id) !== userId);
+        likeItems = likeItems.filter(ev => String(ev.user_id) !== userId);
         if (next) {
           likedBy.push(userId);
-          likeEvents.push({ user_id: userId, created_at: new Date().toISOString() });
+          likeItems.push({ user_id: userId, created_at: new Date().toISOString() });
         }
 
-        const upd = await sb.from('posts').update({ liked_by: likedBy, like_events: likeEvents }).eq('post_id', postId);
+        const combinedEvents = [...likeItems, ...repostItems];
+        const upd = await sb.from('posts').update({ liked_by: likedBy, like_events: combinedEvents }).eq('post_id', postId);
         if (upd.error) throw new Error(upd.error.message);
-        return { status: 'ok', post_id: postId, liked_by: likedBy, like_events: likeEvents };
+        return { status: 'ok', post_id: postId, liked_by: likedBy, like_events: likeItems };
+      }
+
+      // 6.5. РЕПОСТ ПОСТА
+      if (action === 'toggleRepost') {
+        const postId = String(payload.post_id || '').trim();
+        const userId = String(payload.user_id || '').trim();
+        const desired = payload.reposted;
+        const createdAt = String(payload.created_at || '').trim() || new Date().toISOString();
+
+        const { data, error } = await sb.from('posts').select('like_events').eq('post_id', postId).maybeSingle();
+        if (error) throw new Error(error.message);
+        if (!data) throw new Error('Публикация не найдена');
+
+        const rawEvents = Array.isArray(data.like_events) ? data.like_events.filter(Boolean) : [];
+        const likeItems = rawEvents.filter(ev => ev.type !== 'repost');
+        const has = rawEvents.some(ev => ev.type === 'repost' && String(ev.user_id) === userId);
+        const next = typeof desired === 'boolean' ? desired : !has;
+
+        let repostItems = rawEvents.filter(ev => ev.type === 'repost' && String(ev.user_id) !== userId);
+        if (next) {
+          repostItems.push({ type: 'repost', user_id: userId, created_at: createdAt });
+        }
+
+        const combinedEvents = [...likeItems, ...repostItems];
+        const upd = await sb.from('posts').update({ like_events: combinedEvents }).eq('post_id', postId);
+        if (upd.error) throw new Error(upd.error.message);
+
+        const cleanReposts = repostItems
+          .map(e => ({ user_id: String(e.user_id), created_at: String(e.created_at || '') }))
+          .sort((a, b) => (new Date(b.created_at || 0).getTime() || 0) - (new Date(a.created_at || 0).getTime() || 0));
+        return {
+          status: 'ok',
+          post_id: postId,
+          reposted: next,
+          repost_events: cleanReposts,
+          reposted_by: cleanReposts.map(e => e.user_id)
+        };
       }
 
       // 7. ДОБАВЛЕНИЕ КОММЕНТАРИЯ / ОТВЕТА
@@ -5501,6 +5711,104 @@
       }
     }
 
+    function handleIncomingPostRepostLive(data) {
+      if (!data || !data.post_id || !state.currentUser) return;
+      const postId = String(data.post_id);
+      const actorId = String(data.user_id || '');
+      const reposted = Boolean(data.reposted);
+      const createdAt = String(data.created_at || new Date().toISOString());
+
+      if (actorId) ensureKnownUserProfile(actorId);
+      if (data.post && data.post.post_id) {
+        mergePosts([normalizePostRow(data.post)]);
+      }
+
+      const post = getPostById(postId);
+      const postOwnerId = String(data.post_owner_id || (post ? post.user_id : ''));
+      const postThumb = String(data.post_thumb || (post ? (post.image_url || '') : ''));
+
+      if (post) {
+        if (Array.isArray(data.repost_events)) {
+          post.repost_events = data.repost_events
+            .filter(e => e && e.user_id)
+            .map(e => ({ user_id: String(e.user_id), created_at: String(e.created_at || '') }))
+            .sort((a, b) => (new Date(b.created_at || 0).getTime() || 0) - (new Date(a.created_at || 0).getTime() || 0));
+        } else if (actorId) {
+          post.repost_events = getPostRepostEvents(post).filter(e => e.user_id !== actorId);
+          if (reposted) post.repost_events.unshift({ user_id: actorId, created_at: createdAt });
+        }
+        post.reposted_by = post.repost_events.map(e => e.user_id);
+      }
+
+      const myUid = state.currentUser.user_id;
+      const allowedAuthors = new Set([myUid, ...getRegisteredFollowingIds(myUid)]);
+
+      if (actorId && allowedAuthors.has(actorId)) {
+        if (reposted) {
+          if (post) {
+            state.feedPostIds = [postId, ...state.feedPostIds.filter(id => id !== postId)];
+            if (state.activeRoute === 'feed') renderFeed();
+          } else {
+            apiGet({ mode: 'post', post_id: postId })
+              .then(res => {
+                if (res && res.post) {
+                  mergePosts([res.post]);
+                  mergeComments(res.comments || [], new Set([postId]));
+                  state.feedPostIds = [postId, ...state.feedPostIds.filter(id => id !== postId)];
+                  if (state.activeRoute === 'feed') renderFeed();
+                }
+              })
+              .catch(() => {});
+          }
+        } else if (post) {
+          if (!isPostVisibleInFeed(post, allowedAuthors)) {
+            state.feedPostIds = state.feedPostIds.filter(id => id !== postId);
+          }
+          if (state.activeRoute === 'feed') renderFeed();
+        }
+      } else if (post) {
+        // Даже если репостил не наш подписчик — обновим счётчик на уже открытых карточках
+        const count = post.reposted_by.length;
+        document.querySelectorAll(`.js-repost-btn[data-post-id="${postId}"]`).forEach(btn => {
+          const cntEl = btn.querySelector('.action-count');
+          if (count > 0) {
+            if (cntEl) cntEl.textContent = String(count);
+            else btn.insertAdjacentHTML('beforeend', `<span class="action-count">${count}</span>`);
+          } else if (cntEl) {
+            cntEl.remove();
+          }
+        });
+      }
+
+      if (state.activeRoute === 'profile' && (state.viewingProfileId === actorId || state.viewingProfileId === postOwnerId)) {
+        renderProfile(state.viewingProfileId);
+      } else if (state.activeRoute === 'profile-feed' && state.profileFeedUserId === actorId && state.profileFeedMode === 'reposts') {
+        renderProfileFeed();
+      }
+
+      if (postOwnerId && actorId && postOwnerId !== actorId) {
+        const notifId = `repost_${postId}_${actorId}`;
+        if (postOwnerId === myUid) {
+          if (reposted) {
+            upsertActiveNotificationLive({
+              id: notifId,
+              type: 'repost',
+              actor_id: actorId,
+              created_at: createdAt,
+              comment: null,
+              post_id: postId,
+              post_thumb: postThumb
+            });
+          } else {
+            removeActiveNotificationLive(notifId);
+          }
+        } else if (isSavedAccountId(postOwnerId)) {
+          if (reposted) bumpBackgroundAccountNotif(postOwnerId, notifId);
+          else unbumpBackgroundAccountNotif(postOwnerId, notifId);
+        }
+      }
+    }
+
     function handleIncomingPostNewLive(rawPost) {
       if (!rawPost || !rawPost.post_id || !state.currentUser) return;
       const post = normalizePostRow(rawPost);
@@ -5708,6 +6016,9 @@
         .on('broadcast', { event: 'post_like' }, ({ payload }) => {
           handleIncomingPostLikeLive(payload);
         })
+        .on('broadcast', { event: 'post_repost' }, ({ payload }) => {
+          handleIncomingPostRepostLive(payload);
+        })
         .on('broadcast', { event: 'post_new' }, ({ payload }) => {
           if (payload && payload.post) handleIncomingPostNewLive(payload.post);
         })
@@ -5779,11 +6090,13 @@
             const oldPost = getPostById(newPost.post_id);
             const oldLiked = oldPost && Array.isArray(oldPost.liked_by) ? oldPost.liked_by : [];
             const newLiked = Array.isArray(newPost.liked_by) ? newPost.liked_by : [];
+            const oldReposted = oldPost ? getPostRepostedBy(oldPost) : [];
+            const newReposted = getPostRepostedBy(newPost);
             mergePosts([newPost]);
 
-            const added = newLiked.filter(id => !oldLiked.includes(id));
-            const removed = oldLiked.filter(id => !newLiked.includes(id));
-            added.forEach(actorId => {
+            const addedLikes = newLiked.filter(id => !oldLiked.includes(id));
+            const removedLikes = oldLiked.filter(id => !newLiked.includes(id));
+            addedLikes.forEach(actorId => {
               handleIncomingPostLikeLive({
                 post_id: newPost.post_id,
                 post_owner_id: newPost.user_id,
@@ -5793,7 +6106,7 @@
                 liked_by: newLiked
               });
             });
-            removed.forEach(actorId => {
+            removedLikes.forEach(actorId => {
               handleIncomingPostLikeLive({
                 post_id: newPost.post_id,
                 post_owner_id: newPost.user_id,
@@ -5801,6 +6114,33 @@
                 user_id: actorId,
                 liked: false,
                 liked_by: newLiked
+              });
+            });
+
+            const addedReposts = newReposted.filter(id => !oldReposted.includes(id));
+            const removedReposts = oldReposted.filter(id => !newReposted.includes(id));
+            addedReposts.forEach(actorId => {
+              const ev = getPostRepostEvents(newPost).find(e => e.user_id === actorId);
+              handleIncomingPostRepostLive({
+                post_id: newPost.post_id,
+                post_owner_id: newPost.user_id,
+                post_thumb: newPost.image_url || '',
+                user_id: actorId,
+                reposted: true,
+                repost_events: newPost.repost_events,
+                created_at: ev ? ev.created_at : newPost.created_at,
+                post: newPost
+              });
+            });
+            removedReposts.forEach(actorId => {
+              handleIncomingPostRepostLive({
+                post_id: newPost.post_id,
+                post_owner_id: newPost.user_id,
+                post_thumb: newPost.image_url || '',
+                user_id: actorId,
+                reposted: false,
+                repost_events: newPost.repost_events,
+                post: newPost
               });
             });
           }
@@ -6048,11 +6388,14 @@
           state.follows = res.follows;
         }
         if (Array.isArray(res.posts)) {
-          const incomingIds = new Set(res.posts.map(p => p.post_id));
+          const ownIncomingIds = new Set(res.posts.map(p => p.post_id));
+          const repostedIncoming = Array.isArray(res.reposted_posts) ? res.reposted_posts : [];
+          const allIncoming = [...res.posts, ...repostedIncoming];
+          const allIncomingIds = new Set(allIncoming.map(p => p.post_id));
           // Удаляем устаревшие посты этого пользователя, если они были удалены
-          state.posts = state.posts.filter(p => p.user_id !== targetUid || incomingIds.has(p.post_id));
-          mergePosts(res.posts);
-          mergeComments(res.comments || [], incomingIds);
+          state.posts = state.posts.filter(p => p.user_id !== targetUid || ownIncomingIds.has(p.post_id));
+          mergePosts(allIncoming);
+          mergeComments(res.comments || [], allIncomingIds);
           state.userPostCounts[targetUid] = typeof res.posts_count === 'number' ? res.posts_count : res.posts.length;
           state.loadedProfiles[targetUid] = Date.now();
           saveCache();
@@ -6107,6 +6450,7 @@
       }
       cancelProfileFeedPin();
       if (recordPrevious) state.previousRoute = state.activeRoute;
+      if (state.viewingProfileId !== targetUid) state.profileTab = 'posts';
       state.activeRoute = 'profile';
       state.viewingProfileId = targetUid;
       loadProfileData(targetUid);
@@ -6114,13 +6458,14 @@
       scrollPageToTop(true);
     }
 
-    function openProfileFeed(targetUid, postId) {
+    function openProfileFeed(targetUid, postId, mode = 'posts') {
       const uid = targetUid || state.viewingProfileId || (state.currentUser && state.currentUser.user_id);
       if (!uid) return;
       cancelProfileFeedPin();
       state.profileSavedScrollY = window.scrollY;
       state.viewingProfileId = uid;
       state.profileFeedUserId = uid;
+      state.profileFeedMode = mode === 'reposts' ? 'reposts' : 'posts';
       state.profileFeedTargetPostId = postId || null;
       state.activeRoute = 'profile-feed';
       loadProfileData(uid);
@@ -6250,19 +6595,19 @@
           mergePosts(topPosts);
           mergeComments(fresh.comments || [], topIdSet);
 
-          // Сохраняем уже прокрученные старые посты только тех, на кого мы всё ещё подписаны (+ свои)
+          // Сохраняем уже прокрученные старые посты (публикации и репосты подписок + свои)
           const myUid = state.currentUser.user_id;
           const allowedAuthors = new Set([myUid, ...getRegisteredFollowingIds(myUid)]);
           if (topPosts.length < FEED_PAGE_SIZE) {
             state.feedPostIds = topIds;
           } else {
-            const oldestTopTs = new Date(topPosts[topPosts.length - 1].created_at).getTime();
+            const oldestTopTs = getPostFeedActivity(topPosts[topPosts.length - 1], allowedAuthors).sortTs;
             const olderKept = state.feedPostIds.filter(id => {
               if (topIdSet.has(id)) return false;
               const existing = getPostById(id);
               return existing &&
-                allowedAuthors.has(existing.user_id) &&
-                new Date(existing.created_at).getTime() <= oldestTopTs;
+                isPostVisibleInFeed(existing, allowedAuthors) &&
+                getPostFeedActivity(existing, allowedAuthors).sortTs <= oldestTopTs;
             });
             state.feedPostIds = [...topIds, ...olderKept];
           }
@@ -6328,8 +6673,14 @@
 
         const feedList = document.getElementById('feed-list');
         if (uniqueNext.length) {
+          const myUid = state.currentUser.user_id;
+          const allowedAuthors = new Set([myUid, ...getRegisteredFollowingIds(myUid)]);
           uniqueNext.forEach(p => state.feedPostIds.push(p.post_id));
-          feedList.insertAdjacentHTML('beforeend', uniqueNext.map(p => buildFeedCardHtml(p, 'feed')).join(''));
+          feedList.insertAdjacentHTML('beforeend', uniqueNext.map(p => {
+            const act = getPostFeedActivity(p, allowedAuthors);
+            const banner = buildRepostBannerHtml(act.repostsByAllowed, myUid);
+            return buildFeedCardHtml(p, 'feed', false, banner);
+          }).join(''));
         }
 
         state.feedTotal = Number(res.total_posts) || state.feedPostIds.length;
@@ -6456,16 +6807,20 @@
       `;
     }
 
-    function buildFeedCardHtml(post, carouselScope = 'feed', eagerLoad = false) {
+    function buildFeedCardHtml(post, carouselScope = 'feed', eagerLoad = false, repostBannerHtml = '') {
       const author = getUserById(post.user_id);
       const isOwner = state.currentUser && post.user_id === state.currentUser.user_id;
       const likedBy = Array.isArray(post.liked_by) ? post.liked_by : [];
       const isLiked = state.currentUser && likedBy.includes(state.currentUser.user_id);
+      const repostedBy = getPostRepostedBy(post);
+      const isReposted = state.currentUser && repostedBy.includes(state.currentUser.user_id);
+      const repostCount = repostedBy.length;
       const totalLikes = (Number(post.base_likes) || 50) + likedBy.length;
       const commentCount = state.comments.filter(c => c.post_id === post.post_id).length;
 
       return `
         <article class="post-card" data-post-id="${escapeHtml(post.post_id)}">
+          ${repostBannerHtml}
           <div class="post-header">
             <div class="post-author js-open-profile" data-user-id="${escapeHtml(post.user_id)}">
               <img class="post-avatar" src="${escapeHtml(getAvatarSrc(author))}" alt="" referrerpolicy="no-referrer" onerror="this.src='${DEFAULT_AVATAR}'" />
@@ -6490,6 +6845,10 @@
               <button type="button" class="action-icon-btn js-open-post-modal" data-post-id="${escapeHtml(post.post_id)}" aria-label="Комментарии">
                 ${SVG.comment}
                 <span class="action-count">${commentCount}</span>
+              </button>
+              <button type="button" class="action-icon-btn js-repost-btn ${isReposted ? 'reposted' : ''}" data-post-id="${escapeHtml(post.post_id)}" aria-label="Репост" title="${isReposted ? 'Отменить репост' : 'Репостнуть в ленту'}">
+                ${SVG.repost}
+                ${repostCount > 0 ? `<span class="action-count">${repostCount}</span>` : ''}
               </button>
               <button type="button" class="action-icon-btn js-share-post-btn" data-post-id="${escapeHtml(post.post_id)}" aria-label="Поделиться">
                 ${SVG.share}
@@ -6554,7 +6913,8 @@
       const allowedAuthors = new Set([myUid, ...getRegisteredFollowingIds(myUid)]);
       const feedPosts = state.feedPostIds
         .map(id => getPostById(id))
-        .filter(p => p && allowedAuthors.has(p.user_id));
+        .filter(p => p && isPostVisibleInFeed(p, allowedAuthors))
+        .sort((a, b) => getPostFeedActivity(b, allowedAuthors).sortTs - getPostFeedActivity(a, allowedAuthors).sortTs);
 
       if (!feedPosts.length) {
         const hasFollows = getRegisteredFollowingIds(myUid).length > 0;
@@ -6565,7 +6925,11 @@
         return;
       }
 
-      feedList.innerHTML = feedPosts.map(p => buildFeedCardHtml(p, 'feed')).join('');
+      feedList.innerHTML = feedPosts.map(p => {
+        const act = getPostFeedActivity(p, allowedAuthors);
+        const banner = buildRepostBannerHtml(act.repostsByAllowed, myUid);
+        return buildFeedCardHtml(p, 'feed', false, banner);
+      }).join('');
       renderFeedFooter();
     }
 
@@ -6601,6 +6965,9 @@
         } else if (item.type === 'follow') {
           actionText = 'подписался(лась) на вас';
           badgeHtml = `<span class="notif-type-badge notif-type-badge--follow">${SVG.userPlusMini}</span>`;
+        } else if (item.type === 'repost') {
+          actionText = 'репостнул(а) вашу публикацию';
+          badgeHtml = `<span class="notif-type-badge notif-type-badge--repost">${SVG.repostMini}</span>`;
         }
 
         const snippetText = (item.comment && item.comment.text) || item.snippet || '';
@@ -6769,6 +7136,24 @@
       const userPosts = state.posts
         .filter(p => p.user_id === uid)
         .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+      const userReposts = state.posts
+        .filter(p => getPostRepostedBy(p).includes(uid))
+        .sort((a, b) => getUserRepostTime(b, uid) - getUserRepostTime(a, uid));
+
+      const activeTab = state.profileTab === 'reposts' ? 'reposts' : 'posts';
+      const tabPostsBtn = document.getElementById('profile-tab-posts');
+      const tabRepostsBtn = document.getElementById('profile-tab-reposts');
+      const repostsCountBadge = document.getElementById('profile-reposts-tab-count');
+      if (tabPostsBtn) tabPostsBtn.classList.toggle('active', activeTab === 'posts');
+      if (tabRepostsBtn) tabRepostsBtn.classList.toggle('active', activeTab === 'reposts');
+      if (repostsCountBadge) {
+        if (userReposts.length > 0) {
+          repostsCountBadge.textContent = formatNumber(userReposts.length);
+          repostsCountBadge.classList.remove('hidden');
+        } else {
+          repostsCountBadge.classList.add('hidden');
+        }
+      }
 
       const isProfileLoaded = !!state.loadedProfiles[uid];
       const isProfileLoading = state.loadingProfileIds.has(uid) && !isProfileLoaded;
@@ -6796,7 +7181,7 @@
         const cCount = state.comments.filter(c => c.post_id === post.post_id).length;
 
         return `
-          <div class="grid-tile is-img-loading shimmer js-open-profile-feed" data-post-id="${escapeHtml(post.post_id)}" data-user-id="${escapeHtml(uid)}">
+          <div class="grid-tile is-img-loading shimmer js-open-profile-feed" data-post-id="${escapeHtml(post.post_id)}" data-user-id="${escapeHtml(uid)}" data-feed-mode="${activeTab}">
             <img src="${escapeHtml(getImageVariantUrl(imgs[0] || '', 'w720'))}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.parentElement.classList.remove('is-img-loading','shimmer')" onerror="this.parentElement.classList.remove('is-img-loading','shimmer')" />
             ${imgs.length > 1 ? `<span class="grid-multi-badge">${SVG.multi}</span>` : ''}
             <div class="grid-overlay">
@@ -6821,7 +7206,16 @@
         return out;
       };
 
-      if (isProfileLoading) {
+      if (activeTab === 'reposts') {
+        if (isProfileLoading && !userReposts.length) {
+          grid.innerHTML = buildSkeletonTilesHtml(3);
+        } else if (!userReposts.length) {
+          grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><h3>Репостов пока нет</h3><p>${isOwn ? 'Нажмите кнопку репоста под любой публикацией, и она появится здесь и в ленте ваших подписчиков.' : 'Этот пользователь ещё не делал репостов.'}</p></div>`;
+          return;
+        } else {
+          grid.innerHTML = userReposts.map(buildPostTileHtml).join('');
+        }
+      } else if (isProfileLoading) {
         if (knownServerCount === 0 && userPosts.length === 0) {
           grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><h3>Публикаций пока нет</h3><p>${isOwn ? 'Нажмите «Создать», чтобы загрузить первое фото.' : 'У этого пользователя пока нет публикаций.'}</p></div>`;
           return;
@@ -6851,20 +7245,30 @@
       const uid = state.profileFeedUserId || state.viewingProfileId || (state.currentUser && state.currentUser.user_id);
       if (!uid) return;
       const isOwn = state.currentUser && uid === state.currentUser.user_id;
+      const myUid = state.currentUser ? state.currentUser.user_id : '';
       const user = isOwn ? state.currentUser : getUserById(uid);
+      const isRepostsMode = state.profileFeedMode === 'reposts';
 
       const loginEl = document.getElementById('profile-feed-login');
       if (loginEl) loginEl.textContent = user.login || '';
+      const subEl = document.getElementById('profile-feed-sub');
+      if (subEl) subEl.textContent = isRepostsMode ? 'Репосты' : 'Публикации';
 
       const listEl = document.getElementById('profile-feed-list');
       if (!listEl) return;
 
-      const userPosts = state.posts
-        .filter(p => p.user_id === uid)
-        .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+      const userPosts = isRepostsMode
+        ? state.posts
+            .filter(p => getPostRepostedBy(p).includes(uid))
+            .sort((a, b) => getUserRepostTime(b, uid) - getUserRepostTime(a, uid))
+        : state.posts
+            .filter(p => p.user_id === uid)
+            .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
       if (!userPosts.length) {
-        listEl.innerHTML = `<div class="empty-state"><h3>Публикаций пока нет</h3><p>У этого пользователя пока нет публикаций.</p></div>`;
+        listEl.innerHTML = isRepostsMode
+          ? `<div class="empty-state"><h3>Репостов пока нет</h3><p>У этого пользователя пока нет репостов.</p></div>`
+          : `<div class="empty-state"><h3>Публикаций пока нет</h3><p>У этого пользователя пока нет публикаций.</p></div>`;
         state.profileFeedTargetPostId = null;
         return;
       }
@@ -6875,7 +7279,12 @@
 
       listEl.innerHTML = userPosts.map((p, idx) => {
         const shouldEager = targetIdx !== -1 && Math.abs(idx - targetIdx) <= 1;
-        return buildFeedCardHtml(p, 'pfeed', shouldEager);
+        let bannerHtml = '';
+        if (isRepostsMode) {
+          const repEv = getPostRepostEvents(p).find(e => e.user_id === uid);
+          if (repEv) bannerHtml = buildRepostBannerHtml([repEv], myUid);
+        }
+        return buildFeedCardHtml(p, isRepostsMode ? 'prfeed' : 'pfeed', shouldEager, bannerHtml);
       }).join('');
 
       if (targetId) {
@@ -7514,6 +7923,74 @@
       }
     }
 
+    async function handleToggleRepost(postId) {
+      const post = getPostById(postId);
+      if (!post || !state.currentUser) return;
+      const uid = state.currentUser.user_id;
+      const prevEvents = getPostRepostEvents(post).map(e => ({ ...e }));
+      const prevFeedIds = [...state.feedPostIds];
+
+      const cur = prevEvents.some(e => e.user_id === uid);
+      const next = !cur;
+      const nowIso = new Date().toISOString();
+
+      let nextEvents = prevEvents.filter(e => e.user_id !== uid);
+      if (next) nextEvents.unshift({ user_id: uid, created_at: nowIso });
+      post.repost_events = nextEvents;
+      post.reposted_by = nextEvents.map(e => e.user_id);
+
+      const allowedAuthors = new Set([uid, ...getRegisteredFollowingIds(uid)]);
+      if (next) {
+        state.feedPostIds = [postId, ...state.feedPostIds.filter(id => id !== postId)];
+      } else if (!isPostVisibleInFeed(post, allowedAuthors)) {
+        state.feedPostIds = state.feedPostIds.filter(id => id !== postId);
+      }
+
+      broadcastLiveEvent('post_repost', {
+        post_id: postId,
+        post_owner_id: post.user_id,
+        post_thumb: post.image_url || '',
+        user_id: uid,
+        reposted: next,
+        repost_events: nextEvents,
+        created_at: nowIso,
+        post: post
+      });
+      if (post.user_id !== uid && isSavedAccountId(post.user_id)) {
+        if (next) bumpBackgroundAccountNotif(post.user_id, `repost_${postId}_${uid}`);
+        else unbumpBackgroundAccountNotif(post.user_id, `repost_${postId}_${uid}`);
+      }
+
+      saveCache();
+      renderCurrentView();
+      showToast(next ? 'Репостнуто в вашу ленту' : 'Репост отменён');
+
+      state.pendingMutations++;
+      try {
+        const res = await apiPost({
+          action: 'toggleRepost',
+          post_id: postId,
+          user_id: uid,
+          reposted: next,
+          created_at: nowIso
+        });
+        if (Array.isArray(res.repost_events)) {
+          post.repost_events = res.repost_events;
+          post.reposted_by = res.reposted_by || res.repost_events.map(e => e.user_id);
+        }
+        saveCache();
+      } catch (err) {
+        post.repost_events = prevEvents;
+        post.reposted_by = prevEvents.map(e => e.user_id);
+        state.feedPostIds = prevFeedIds;
+        saveCache();
+        renderCurrentView();
+        showToast(err.message);
+      } finally {
+        state.pendingMutations = Math.max(0, state.pendingMutations - 1);
+      }
+    }
+
     async function handleAddComment(postId, rawText) {
       const text = String(rawText || '').trim();
       if (!text || !state.currentUser) return;
@@ -7810,9 +8287,10 @@
         state.follows.push(newFollowObj);
       } else {
         state.follows = state.follows.filter(f => !(f.follower_id === meId && f.following_id === targetUid));
+        const remainingAllowed = new Set([meId, ...getRegisteredFollowingIds(meId)]);
         state.feedPostIds = state.feedPostIds.filter(pid => {
           const p = getPostById(pid);
-          return !p || p.user_id !== targetUid;
+          return !p || isPostVisibleInFeed(p, remainingAllowed);
         });
       }
 
@@ -10411,6 +10889,22 @@
           return;
         }
 
+        const repostBtn = e.target.closest('.js-repost-btn');
+        if (repostBtn && repostBtn.dataset.postId) {
+          handleToggleRepost(repostBtn.dataset.postId);
+          return;
+        }
+
+        const profTabBtn = e.target.closest('.js-profile-tab');
+        if (profTabBtn && profTabBtn.dataset.tab) {
+          const nextTab = profTabBtn.dataset.tab === 'reposts' ? 'reposts' : 'posts';
+          if (state.profileTab !== nextTab) {
+            state.profileTab = nextTab;
+            renderProfile(state.viewingProfileId);
+          }
+          return;
+        }
+
         const mentionBtn = e.target.closest('.js-open-profile-login');
         if (mentionBtn && mentionBtn.dataset.login) {
           const found = getUserByLogin(mentionBtn.dataset.login);
@@ -10432,7 +10926,11 @@
 
         const openProfFeedTrigger = e.target.closest('.js-open-profile-feed');
         if (openProfFeedTrigger) {
-          openProfileFeed(openProfFeedTrigger.dataset.userId || state.viewingProfileId, openProfFeedTrigger.dataset.postId);
+          openProfileFeed(
+            openProfFeedTrigger.dataset.userId || state.viewingProfileId,
+            openProfFeedTrigger.dataset.postId,
+            openProfFeedTrigger.dataset.feedMode || state.profileTab || 'posts'
+          );
           return;
         }
 
