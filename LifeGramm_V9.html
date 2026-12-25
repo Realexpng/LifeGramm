@@ -3751,6 +3751,23 @@
       return base + regCount;
     }
 
+    function getPostBaseLikes(post) {
+      const raw = post ? post.base_likes : null;
+      if (raw !== '' && raw !== null && raw !== undefined) {
+        const val = Number(raw);
+        if (!isNaN(val) && val >= 0) return Math.floor(val);
+      }
+      return 50;
+    }
+
+    function calcAutoBaseLikes(totalFollowers) {
+      const followers = Math.max(0, Math.floor(Number(totalFollowers) || 0));
+      const maxLikes = Math.floor(followers / 2);
+      if (maxLikes <= 0) return 0;
+      const minLikes = Math.ceil(maxLikes * 0.5);
+      return Math.floor(Math.random() * (maxLikes - minLikes + 1)) + minLikes;
+    }
+
     function getUserById(uid) {
       return state.users.find(u => u.user_id === uid) ||
         state.savedAccounts.find(u => u.user_id === uid) || {
@@ -4226,7 +4243,7 @@
         image_url: urls[0] || '',
         image_urls: urls,
         caption: String(r.caption || ''),
-        base_likes: Number(r.base_likes) || 50,
+        base_likes: (r.base_likes !== null && r.base_likes !== undefined && !isNaN(Number(r.base_likes))) ? Math.max(0, Math.floor(Number(r.base_likes))) : 50,
         liked_by: Array.isArray(r.liked_by) ? r.liked_by.map(String) : [],
         like_events: likeEvents,
         repost_events: repostEvents,
@@ -4776,12 +4793,30 @@
         }
         if (!imageUrls.length) throw new Error('Не удалось сохранить изображения на Google Диск');
 
+        let totalFollowers = getTotalFollowersCount(userId);
+        try {
+          const [uRes, fRes] = await Promise.all([
+            sb.from('users').select('user_id, base_followers').eq('user_id', userId).maybeSingle(),
+            sb.from('follows').select('follower_id').eq('following_id', userId)
+          ]);
+          if (!uRes.error && uRes.data && !fRes.error) {
+            const baseF = getUserBaseFollowers(uRes.data);
+            const regSet = new Set();
+            (fRes.data || []).forEach(r => {
+              if (r && r.follower_id && String(r.follower_id) !== userId) {
+                regSet.add(String(r.follower_id));
+              }
+            });
+            totalFollowers = baseF + regSet.size;
+          }
+        } catch (e) {}
+
         const newPost = {
           post_id: makeUid('p'),
           user_id: userId,
           image_urls: imageUrls,
           caption: caption,
-          base_likes: Math.floor(Math.random() * 101) + 50,
+          base_likes: calcAutoBaseLikes(totalFollowers),
           liked_by: [],
           like_events: [],
           created_at: new Date().toISOString()
@@ -5679,7 +5714,7 @@
           post.liked_by = (Array.isArray(post.liked_by) ? post.liked_by : []).filter(id => id !== actorId);
           if (liked) post.liked_by.push(actorId);
         }
-        const totalLikes = (Number(post.base_likes) || 50) + (post.liked_by ? post.liked_by.length : 0);
+        const totalLikes = getPostBaseLikes(post) + (post.liked_by ? post.liked_by.length : 0);
         document.querySelectorAll(`.post-card[data-post-id="${postId}"] .post-likes`).forEach(el => {
           el.textContent = `Нравится: ${formatNumber(totalLikes)}`;
         });
@@ -6815,7 +6850,7 @@
       const repostedBy = getPostRepostedBy(post);
       const isReposted = state.currentUser && repostedBy.includes(state.currentUser.user_id);
       const repostCount = repostedBy.length;
-      const totalLikes = (Number(post.base_likes) || 50) + likedBy.length;
+      const totalLikes = getPostBaseLikes(post) + likedBy.length;
       const commentCount = state.comments.filter(c => c.post_id === post.post_id).length;
 
       return `
@@ -7177,7 +7212,7 @@
       const buildPostTileHtml = post => {
         const imgs = getPostImages(post);
         const likedBy = Array.isArray(post.liked_by) ? post.liked_by : [];
-        const totalLikes = (Number(post.base_likes) || 50) + likedBy.length;
+        const totalLikes = getPostBaseLikes(post) + likedBy.length;
         const cCount = state.comments.filter(c => c.post_id === post.post_id).length;
 
         return `
